@@ -30,4 +30,13 @@ jobs:
           package-manager-cache: false
       - run: npm ci --no-fund
       - run: npm test
+      - name: Build docs PDF
+        shell: bash
+        env:
+          DOCS_CHROME_NO_SANDBOX: ${{ runner.os == 'Linux' && '1' || '' }}
+        run: |
+          npx --no-install gulp build-docs
+          test -s Releases/Final/docs.pdf
+          test "$(head -c 5 Releases/Final/docs.pdf)" = '%PDF-'
+          ls -l Releases/Final/docs.pdf
       - run: dotnet test tests/PixelVision8.CompatibilityTests/PixelVision8.CompatibilityTests.csproj --nologo
