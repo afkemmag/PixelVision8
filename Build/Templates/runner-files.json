@@ -103,10 +103,8 @@
       "./SDK/Player/Data/TrackerData.cs",
       "./SDK/Player/Data/TileData.cs",
       "./SDK/Player/Data/Rectangle.cs",
-      "./SDK/Runner/Utils/ColorUtils.Unity.cs",
-      "./SDK/Runner/Utils/ZipFileHelper.Unity.cs",
-      "./SDK/Runner/Data/DisplayTarget.Unity.cs",
-      "./SDK/Runner/System.Reflection.Emit.ILGeneration.dll",
-      "./SDK/Runner/System.Reflection.Emit.Lightweight.dll"
+      "./SDK/Platforms/Runner/Utils/ColorUtils.Unity.cs",
+      "./SDK/Platforms/Runner/Utils/ZipFileHelper.Unity.cs",
+      "./SDK/Platforms/Runner/Data/DisplayTarget.Unity.cs"
     ]
 }

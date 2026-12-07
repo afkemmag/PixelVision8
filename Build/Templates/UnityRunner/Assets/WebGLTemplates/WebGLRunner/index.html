@@ -7,7 +7,7 @@
   </head>
   <body style="text-align: center">
     <canvas id="unity-canvas" width=512 height=480 style="width: 512px; height: 480px; background: #231F20"></canvas>
-    <script src="Build/WebGL.loader.js"></script>
+    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
     <script>
 
       window.gameURL = "StreamingAssets/EmptyGame.pv8";
@@ -21,13 +21,13 @@
       }
 
       createUnityInstance(document.querySelector("#unity-canvas"), {
-        dataUrl: "Build/WebGL.data.br",
-        frameworkUrl: "Build/WebGL.framework.js.br",
-        codeUrl: "Build/WebGL.wasm.br",
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
         streamingAssetsUrl: "StreamingAssets",
-        companyName: "Pixel Vision 8",
-        productName: "Pixel Vision 8 Unity Runner",
-        productVersion: "1.0",
+        companyName: "{{{ COMPANY_NAME }}}",
+        productName: "{{{ PRODUCT_NAME }}}",
+        productVersion: "{{{ PRODUCT_VERSION }}}",
         // matchWebGLToCanvasSize: false, // Uncomment this to separately control WebGL canvas render size and DOM element size.
         // devicePixelRatio: 1, // Uncomment this to override low DPI rendering on high DPI displays.
       });
