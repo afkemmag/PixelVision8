@@ -2,6 +2,7 @@ const gulp = require('gulp');
 const rename = require('gulp-rename');
 const replace = require('gulp-string-replace');
 var fs = require('fs');
+const path = require('path');
 
 gulp.task('mac-bundle-start', function(done) {
 
@@ -24,7 +25,7 @@ gulp.task('mac-bundle-finish', function(done) {
     });
 
 gulp.task('mac-icon', function() {
-    return gulp.src("./Runners/Desktop/Icon.icns")
+    return gulp.src(path.posix.join(path.posix.dirname(process.env.PROJECT), 'Icon.icns'))
         .pipe(rename('App.icns'))
         .pipe(gulp.dest(process.env.BUILD_PATH + "/" + process.env.APP_NAME + ".app/Contents/Resources/"));
     }
