@@ -58,7 +58,15 @@ namespace PixelVision8.Runner
                 //
                 // var scripts = _workspace.GetEntities(sharedLibPaths[i]);
 
-                script = _workspace.ReadTextFromFile(sharedLibPaths[i].AppendFile(file));
+                var directory = sharedLibPaths[i];
+                WorkspacePath path;
+                if (WorkspacePath.IsRooted(file))
+                {
+                    path = WorkspacePath.Parse(file);
+                    if (!path.IsFile || path.ParentPath != directory) continue;
+                }
+                else path = directory.AppendFile(file);
+                script = _workspace.ReadTextFromFile(path);
 
                 if (!string.IsNullOrEmpty(script))
                 {
@@ -106,10 +114,7 @@ namespace PixelVision8.Runner
                 modname = modname + ".lua";
             }
 
-            if (modname.StartsWith("/"))
-            {
-                // TODO need to make sure this is an relative path
-            }
+            if (WorkspacePath.IsRooted(modname)) return modname;
 
             List<WorkspacePath> sharedLibPaths = _workspace.SharedLibDirectories();
 
@@ -121,8 +126,7 @@ namespace PixelVision8.Runner
                 filePath = path.AppendFile(modname);
                 if (_workspace.Exists(filePath))
                 {
-                    modname = _workspace.GetPhysicalPath(filePath);
-                    break;
+                    return filePath.Path;
                 }
             }
 

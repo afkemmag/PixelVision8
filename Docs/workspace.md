@@ -1,4 +1,6 @@
-The `Workspace` is a special sandbox that is automatically created the first time Pixel Vision 8 boots up. It is accessible as part of the Virtual File System allowing you to read and write to it without fear of accidentally accessing other ares of the user's computer. 
+The `Workspace` is a directory created when Pixel Vision 8 boots with workspace creation enabled. Use slash-separated virtual paths such as `/Workspace/My Game/data.json`. Physical mounts reject `.` and `..` components, backslashes, and native special names. Symbolic links and junctions inside a mounted directory are not followed; copy linked assets into the game directory, or open the intended directory itself as a separate disk. A host-selected mount root may itself be a link.
+
+This virtual filesystem boundary is not an OS sandbox. Run C# games only from sources you trust because they execute in the runner process.
 
 Here are the paths to the Workspace Folder based on the OS you are running Pixel Vision 8.
 

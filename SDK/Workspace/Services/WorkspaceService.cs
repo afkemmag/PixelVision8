@@ -177,82 +177,32 @@ namespace PixelVision8.Runner
 
         internal string GetPhysicalPath(WorkspacePath filePath)
         {
-            string path = filePath.Path;
-
-            var segments = filePath.GetDirectorySegments();
-
-            if (segments[0] == "Game")
+            // Use the same mount and alias routing as file IO. A virtual-only file (for example
+            // inside a .pv8 archive) keeps its virtual name for debugger source identification.
+            IFileSystem fileSystem = this;
+            var relativePath = filePath;
+            for (var depth = 0; fileSystem != null && depth < 64; depth++)
             {
-                return GetPhysicalPath(((SubFileSystem) currentDisk).Root.AppendFile(filePath.EntityName));
-            }
-            else if (segments[0] == "Disks")
-            {
-                var diskRoot = WorkspacePath.Root.AppendDirectory("Disks").AppendDirectory(segments[1]);
-
-                foreach (var keyValuePair in Mounts)
+                if (fileSystem is PhysicalFileSystem physical)
+                    return physical.GetPhysicalPath(relativePath);
+                if (fileSystem is SubFileSystem alias)
                 {
-                    if (keyValuePair.Key == diskRoot)
-                    {
-                        if (keyValuePair.Value is PhysicalFileSystem mount)
-                        {
-                            var realPath = mount.PhysicalRoot;
-
-                            for (int i = 2; i < segments.Length; i++)
-                            {
-                                realPath = Path.Combine(realPath, segments[i]);
-                            }
-
-                            realPath = Path.Combine(realPath, filePath.EntityName);
-
-                            return realPath;
-                        }
-                    }
+                    relativePath = alias.Root.AppendPath(relativePath);
+                    fileSystem = alias.FileSystem;
                 }
-
-                // TODO need to find the mount point
-            }
-            else if (segments[0] == "Workspace")
-            {
-                var userRoot = WorkspacePath.Root.AppendDirectory("User");
-                // string userSystemPath;
-                foreach (var keyValuePair in Mounts)
+                else if (fileSystem is FileSystemMounter mounter)
                 {
-                    if (keyValuePair.Key == userRoot)
-                    {
-                        if (keyValuePair.Value is PhysicalFileSystem mount)
-                        {
-                            path = mount
-                                .PhysicalRoot; //Path.Combine(mount.PhysicalRoot, segments[1], filePath.EntityName);
-                            break;
-                        }
-                    }
+                    var mount = mounter.Mounts.FirstOrDefault(pair => pair.Key == relativePath || pair.Key.IsParentOf(relativePath));
+                    if (mount.Value == null) break;
+                    relativePath = relativePath.RemoveParent(mount.Key);
+                    fileSystem = mount.Value;
                 }
-
-                foreach (var segment in segments)
-                {
-                    path = Path.Combine(path, segment);
-                }
-
-                path = Path.Combine(path, filePath.EntityName);
+                else if (fileSystem is MergedFileSystem merged)
+                    fileSystem = merged.GetFirst(relativePath);
+                else
+                    break;
             }
-            else if (segments[0] == "PixelVisionOS")
-            {
-                // Look through all of the share libraries to find the correct path
-                foreach (var sharedLibDirectory in SharedLibDirectories())
-                {
-                    if (Exists(sharedLibDirectory.AppendFile(filePath.EntityName)))
-                    {
-                        path = sharedLibDirectory.AppendFile(filePath.EntityName).Path;
-                        // TODO still need to find the correct system path to any of the shared lib folders
-                        if (path.StartsWith("/Disks/"))
-                        {
-                            path = GetPhysicalPath(sharedLibDirectory.AppendFile(filePath.EntityName));
-                        }
-                    }
-                }
-            }
-
-            return path;
+            return filePath.Path;
         }
 
         public string[] SplitFileName(WorkspacePath filePath)
