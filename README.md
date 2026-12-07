@@ -13,6 +13,10 @@ The platform is incredibly modular and built on a "chip" system that supports sw
 
 [I have been working on Pixel Vision 8 for the past 6+ years](https://jessefreeman.hashnode.dev/the-dark-side-of-supporting-an-open-source-project) and it's still a work in process. I'm doing my best to keep [the docs](https://github.com/PixelVision8/PixelVision8/wiki), [code base](https://github.com/PixelVision8/PixelVision8/tree/master), and [examples](https://github.com/PixelVision8/Examples) as up to date as possible, but to help speed up development, consider all the code in this repo experimental. Please join the [Discord](https://discord.gg/pixelvision8) or subscribe to the new [Tutorial Site](https://hashnode.com/@pixelvision8) to learn more about getting started.
 
+## Security
+
+Pixel Vision 8 runs Lua and C# game code inside the runner process with your user account's permissions, so treat a game folder, `.pv8`, or `.zip` disk like an executable and only run disks from sources you trust. Lua games have MoonSharp's `io` and `os` file functions plus the runner's workspace APIs, C# games run as ordinary .NET code, and the virtual filesystem is not a sandbox. See [Security and Trusted Code](Docs/security.md) for what game code can access, how the loopback-only Lua debugger is exposed, and a proposed isolated execution mode.
+
 ## Quick Start Guide
 
 I've tried my best to make compiling Pixel Vision 8 from the source as easy as possible. While you can learn more about this in the [docs](https://github.com/PixelVision8/PixelVision8/wiki), here is the quickest way to build PV8 from scratch:

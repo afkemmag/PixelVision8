@@ -1,6 +1,6 @@
 The `Workspace` is a directory created when Pixel Vision 8 boots with workspace creation enabled. Use slash-separated virtual paths such as `/Workspace/My Game/data.json`. Physical mounts reject `.` and `..` components, backslashes, and native special names. Symbolic links and junctions inside a mounted directory are not followed; copy linked assets into the game directory, or open the intended directory itself as a separate disk. A host-selected mount root may itself be a link.
 
-This virtual filesystem boundary is not an OS sandbox. Run C# games only from sources you trust because they execute in the runner process.
+This virtual filesystem boundary is not an OS sandbox. Run Lua and C# games only from sources you trust because they execute in the runner process; see [Security and Trusted Code](security).
 
 ZIP and `.pv8` disks are loaded into memory. Imports default to 4,096 entries, 64 MiB of archive data, 32 MiB per expanded file, and 256 MiB total expanded data. Invalid entry names or data that exceeds these limits are reported as import errors rather than mounting an incomplete disk. If a legitimate disk exceeds a limit, remove unused assets, use a game directory, or configure `WorkspaceService.ArchiveImportLimits` in a custom runner.
 

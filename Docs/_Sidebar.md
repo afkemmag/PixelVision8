@@ -4,6 +4,7 @@
 * [Downloads](downloads)
 * [Quick Start](quick-start)
 * [Workspace](workspace)
+* [Security and Trusted Code](security)
 * [Screen Capture](screen-capture)
 * [Credits](credits)
 
