@@ -18,6 +18,8 @@
     "gulp-replace": "1.1.4",
     "gulp-shell": "0.8.0",
     "gulp-zip": "6.1.0",
+    "marked": "18.4.0",
+    "puppeteer-core": "26.0.0",
     "require-dir": "1.2.0",
     "xpath": "0.1.0"
   }
