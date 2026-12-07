@@ -57,12 +57,17 @@ namespace PixelVision8.Workspace
 
         public Stream CreateFile(WorkspacePath path)
         {
+            return new MemoryFileStream(ReplaceFileContents(path, Array.Empty<byte>()));
+        }
+
+        internal MemoryFile ReplaceFileContents(WorkspacePath path, byte[] bytes)
+        {
             if (!path.IsFile) throw new ArgumentException("The specified path is no file.", "path");
 
             if (!_directories.ContainsKey(path.ParentPath)) throw new DirectoryNotFoundException();
 
             _directories[path.ParentPath].Add(path);
-            return new MemoryFileStream(_files[path] = new MemoryFile());
+            return _files[path] = new MemoryFile(bytes);
         }
 
         public Stream OpenFile(WorkspacePath path, FileAccess access)

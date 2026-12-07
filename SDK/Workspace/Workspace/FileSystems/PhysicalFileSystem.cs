@@ -65,6 +65,38 @@ namespace PixelVision8.Workspace
             return File.Open(GetPhysicalPath(path), FileMode.Open, access);
         }
 
+        internal void ReplaceFileContents(WorkspacePath path, byte[] bytes)
+        {
+            if (!path.IsFile) throw new ArgumentException("The specified path is not a file.", nameof(path));
+
+            var destination = GetPhysicalPath(path);
+            var stagedFile = Path.Combine(Path.GetDirectoryName(destination), ".pv8-save-" + Guid.NewGuid().ToString("N") + ".tmp");
+            var staged = false;
+            try
+            {
+                using (var stream = new FileStream(stagedFile, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    staged = true;
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+
+                if (File.Exists(destination)) File.Replace(stagedFile, destination, null);
+                else File.Move(stagedFile, destination);
+                staged = false;
+            }
+            finally
+            {
+                if (staged)
+                {
+                    // Cleanup must not hide the original write or replacement error.
+                    try { File.Delete(stagedFile); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
+        }
+
         public void CreateDirectory(WorkspacePath path)
         {
             if (!path.IsDirectory) throw new ArgumentException("The specified path is not a directory.", "path");
