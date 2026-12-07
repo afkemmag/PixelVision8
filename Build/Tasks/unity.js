@@ -1,10 +1,7 @@
 const gulp = require('gulp');
-const rename = require('gulp-rename');
-const replace = require('gulp-string-replace');
 const fs = require('fs');
-const zip = require('gulp-zip');
-const del = require('del');
-var path = require('path');
+const { rm } = require('node:fs/promises');
+const zip = require('gulp-zip').default;
 
 // Set the path to the .csproj file
 process.env.SCRIPTS = "./Build/"
@@ -17,15 +14,12 @@ var templateStaging  = process.env.STAGING + "UnityRunner/"
 var codeDestination  = "./" + templateStaging + "Assets/"
 
 gulp.task('unity-clean', function () {
-    return del(
-      [templateStaging], 
-      {force: true}
-    );
+    return rm(templateStaging, { recursive: true, force: true });
   });
 
 gulp.task('unity-template', function(cb) {
     
-    return gulp.src(templatePath, {'allowEmpty':true})
+    return gulp.src(templatePath, { allowEmpty: true, encoding: false })
     .pipe(gulp.dest(templateStaging));
 
     }
@@ -45,7 +39,7 @@ gulp.task('unity-copy-code', function(cb) {
     }    
 
     return gulp.src(files, {
-        base: './', allowEmpty: true
+        base: './', allowEmpty: true, encoding: false
         }).pipe(gulp.dest(codeDestination));
     
     }
@@ -56,7 +50,7 @@ gulp.task('unity-zip', function(){
 
     var dest = process.env.FINAL + "UnityRunner";
   
-    return gulp.src(templateStaging + "/**/*")
+    return gulp.src(templateStaging + "/**/*", { encoding: false })
     .pipe(zip("UnityRunner.zip"))
     .pipe(gulp.dest(process.env.FINAL));
   

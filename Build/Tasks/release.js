@@ -1,12 +1,15 @@
 const gulp = require('gulp');
-const del = require('del');
-const zip = require('gulp-zip');
+const zip = require('gulp-zip').default;
+const { rm } = require('node:fs/promises');
+const { join } = require('node:path');
 
 gulp.task('release-clean', function () {
-    return del(
-      [process.env.FINAL + process.env.CURRENT_PLATFORM, zipName( process.env.FINAL + process.env.CURRENT_PLATFORM)], 
-      {force: true}
-    );
+    const platform = process.env.CURRENT_PLATFORM;
+    const options = { recursive: true, force: true };
+    return Promise.all([
+      rm(join(process.env.FINAL, platform), options),
+      rm(join(process.env.FINAL, zipName(platform)), options)
+    ]);
   });
 
 function zipName(platform)
@@ -35,7 +38,7 @@ gulp.task('release-zip', function(){
 
   var dest = process.env.STAGING + process.env.CURRENT_PLATFORM;
 
-  return gulp.src(dest + "/**/*")
+  return gulp.src(dest + "/**/*", { encoding: false })
   .pipe(zip(zipName(process.env.CURRENT_PLATFORM)))
   .pipe(gulp.dest(process.env.FINAL));
 

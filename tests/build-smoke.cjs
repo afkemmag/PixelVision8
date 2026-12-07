@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const template = path.join(root, 'Releases/DotnetTemplate');
-const gulp = require.resolve('gulp/bin/gulp.js');
+const gulp = path.join(path.dirname(require.resolve('gulp')), 'bin/gulp.js');
 const scratch = mkdtempSync(path.join(tmpdir(), 'pv8-build-smoke-'));
 const hive = path.join(scratch, 'template-hive');
 const game = path.join(scratch, 'Generated Game');
@@ -27,11 +27,14 @@ try {
     checkCopy('Runners/Desktop/bin/Debug/Pixel Vision 8.dll', 'App/Libs/Pixel Vision 8.dll');
     checkCopy('Content/Effects/crt-lottes-mg.ogl.mgfxo', 'App/Content/Effects/crt-lottes-mg.ogl.mgfxo');
     checkCopy('Build/Templates/Dotnet/App/Content/bios.json', 'App/Content/bios.json');
+    checkCopy('Build/Templates/Dotnet/App/Icon.icns', 'App/Icon.icns');
     checkCopy('Build/Templates/Dotnet/.template.config/template.json', '.template.config/template.json');
     checkCopy('Build/Templates/Dotnet/package.json', 'package.json');
+    checkCopy('Build/Templates/Dotnet/package-lock.json', 'package-lock.json');
 
     run('dotnet', 'new', 'install', template, '--debug:custom-hive', hive);
     run('dotnet', 'new', 'pv8-game', '--debug:custom-hive', hive, '--name', 'Generated Game', '--output', game);
+    assert.deepEqual(readFileSync(path.join(game, 'package-lock.json')), readFileSync(path.join(template, 'package-lock.json')));
     run('dotnet', 'build', path.join(game, 'App/MyGame.DesktopRunner.csproj'), '--nologo');
 
     for (const file of [

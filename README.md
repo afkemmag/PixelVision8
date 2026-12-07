@@ -24,7 +24,7 @@ dotnet build PixelVision8.sln
 dotnet "Runners/Desktop/bin/Debug/Pixel Vision 8.dll"
 ```
 
-To use the Gulp packaging or VS Code tasks, install [Node.js](https://nodejs.org/) and run `npm install`. `npx gulp` builds the Desktop runner.
+To use the Gulp packaging or VS Code tasks, install [Node.js 24 LTS](https://nodejs.org/) and run `npm ci`. `npx gulp` builds the Desktop runner.
 
 Run `npm test` to build the solution and smoke-test game template generation. This refreshes `Releases/DotnetTemplate` and builds a sample in a temporary directory; it does not launch a game or publish a release.
 
