@@ -145,7 +145,18 @@ namespace PixelVision8.Workspace
 
             public override long Length => _file.Content.Length;
 
-            public override long Position { get; set; }
+            private long _position;
+
+            public override long Position
+            {
+                get => _position;
+                set
+                {
+                    if (value < 0 || value > int.MaxValue)
+                        throw new ArgumentOutOfRangeException(nameof(value));
+                    _position = value;
+                }
+            }
 
             public override void Flush()
             {
@@ -153,35 +164,60 @@ namespace PixelVision8.Workspace
 
             public override long Seek(long offset, SeekOrigin origin)
             {
-                if (origin == SeekOrigin.Begin) return Position = offset;
+                long start;
+                switch (origin)
+                {
+                    case SeekOrigin.Begin: start = 0; break;
+                    case SeekOrigin.Current: start = Position; break;
+                    case SeekOrigin.End: start = Length; break;
+                    default: throw new ArgumentException("Invalid seek origin.", nameof(origin));
+                }
 
-                if (origin == SeekOrigin.Current) return Position += offset;
-
-                return Position = Length - offset;
+                if (offset < -start) throw new IOException("Cannot seek before the beginning of the stream.");
+                if (offset > int.MaxValue - start) throw new ArgumentOutOfRangeException(nameof(offset));
+                return Position = start + offset;
             }
 
             public override void SetLength(long value)
             {
-                var newLength = (int) value;
-                var newContent = new byte[newLength];
-                Buffer.BlockCopy(Content, 0, newContent, 0, Math.Min(newLength, (int) Length));
-                Content = newContent;
+                if (value < 0 || value > int.MaxValue)
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                if (value != Length)
+                {
+                    var newContent = new byte[(int)value];
+                    Buffer.BlockCopy(Content, 0, newContent, 0, (int)Math.Min(value, Length));
+                    Content = newContent;
+                }
+                if (Position > value) Position = value;
             }
 
             public override int Read(byte[] buffer, int offset, int count)
             {
-                var mincount = Math.Min(count, Math.Abs((int) (Length - Position)));
-                Buffer.BlockCopy(Content, (int) Position, buffer, offset, mincount);
-                Position += mincount;
-                return mincount;
+                CheckBufferArguments(buffer, offset, count);
+                if (count == 0 || Position >= Length) return 0;
+                var available = (int)Math.Min(count, Length - Position);
+                Buffer.BlockCopy(Content, (int)Position, buffer, offset, available);
+                Position += available;
+                return available;
             }
 
             public override void Write(byte[] buffer, int offset, int count)
             {
-                if (Length - Position < count) SetLength(Position + count);
+                CheckBufferArguments(buffer, offset, count);
+                var end = Position + count;
+                if (end > int.MaxValue) throw new IOException("The stream is too large.");
+                if (end > Length) SetLength(end);
+                Buffer.BlockCopy(buffer, offset, Content, (int)Position, count);
+                Position = end;
+            }
 
-                Buffer.BlockCopy(buffer, offset, Content, (int) Position, count);
-                Position += count;
+            private static void CheckBufferArguments(byte[] buffer, int offset, int count)
+            {
+                if (buffer == null) throw new ArgumentNullException(nameof(buffer));
+                if (offset < 0) throw new ArgumentOutOfRangeException(nameof(offset));
+                if (count < 0) throw new ArgumentOutOfRangeException(nameof(count));
+                if (buffer.Length - offset < count)
+                    throw new ArgumentException("Offset and count exceed the buffer length.");
             }
         }
     }
