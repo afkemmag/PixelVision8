@@ -18,12 +18,13 @@ namespace MoonSharp.VsCodeDebugger
     /// </summary>
     public class MoonSharpVsCodeDebugServer : IDisposable
     {
-        object m_Lock = new object();
-        List<AsyncDebugger> m_DebuggerList = new List<AsyncDebugger>();
+        readonly object m_Lock = new object();
+        readonly List<AsyncDebugger> m_DebuggerList = new List<AsyncDebugger>();
+        readonly Dictionary<Socket, AsyncDebugger> m_Clients = new Dictionary<Socket, AsyncDebugger>();
         public AsyncDebugger m_Current = null;
-        ManualResetEvent m_StopEvent = new ManualResetEvent(false);
-        bool m_Started = false;
-        int m_Port;
+        TcpListener m_Listener;
+        bool m_Disposed;
+        readonly int m_Port;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="MoonSharpVsCodeDebugServer" /> class.
@@ -35,50 +36,46 @@ namespace MoonSharp.VsCodeDebugger
         }
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="MoonSharpVsCodeDebugServer" /> class with a default script.
-        /// Note that for this specific script, it will NOT attach the debugger to the script.
+        /// Initializes a new instance with a default script, without attaching the debugger to it.
         /// </summary>
-        /// <param name="script">The script object to debug.</param>
-        /// <param name="port">The port on which the debugger listens. It's recommended to use 41912 unless you are going to keep more than one script object around.</param>
-        /// <param name="sourceFinder">A function which gets in input a source code and returns the path to
-        /// source file to use. It can return null and in that case (or if the file cannot be found)
-        /// a temporary file will be generated on the fly.</param>
         [Obsolete("Use the constructor taking only a port, and the 'Attach' method instead.")]
         public MoonSharpVsCodeDebugServer(Script script, int port, Func<SourceCode, string> sourceFinder = null)
+            : this(port)
         {
-            m_Port = port;
             m_Current = new AsyncDebugger(script, sourceFinder ?? (s => s.Name), "Default script");
             m_DebuggerList.Add(m_Current);
         }
 
-        /// <summary>
-        /// Attaches the specified script to the debugger
-        /// </summary>
+        /// <summary>Attaches the specified script to the debugger.</summary>
         /// <param name="script">The script.</param>
         /// <param name="name">The name of the script.</param>
-        /// <param name="sourceFinder">A function which gets in input a source code and returns the path to
-        /// source file to use. It can return null and in that case (or if the file cannot be found)
-        /// a temporary file will be generated on the fly.</param>
+        /// <param name="sourceFinder">Maps source code to an existing file, if available.</param>
         /// <exception cref="ArgumentException">If the script has already been attached to this debugger.</exception>
         public void AttachToScript(Script script, string name, Func<SourceCode, string> sourceFinder = null)
         {
             lock (m_Lock)
             {
+                ThrowIfDisposed();
                 if (m_DebuggerList.Any(d => d.Script == script))
                     throw new ArgumentException("Script already attached to this debugger.");
 
                 var debugger = new AsyncDebugger(script, sourceFinder ?? (s => s.Name), name);
-                script.AttachDebugger(debugger);
+                try
+                {
+                    script.AttachDebugger(debugger);
+                }
+                catch
+                {
+                    debugger.Detach();
+                    throw;
+                }
                 m_DebuggerList.Add(debugger);
-
                 if (m_Current == null)
                     m_Current = debugger;
             }
         }
 
-        /// <summary>
-        /// Gets a list of the attached debuggers by id and name
-        /// </summary>
+        /// <summary>Gets a snapshot of the attached debuggers by id and name.</summary>
         public IEnumerable<KeyValuePair<int, string>> GetAttachedDebuggersByIdAndName()
         {
             lock (m_Lock)
@@ -88,198 +85,185 @@ namespace MoonSharp.VsCodeDebugger
                     .ToArray();
         }
 
-
-        /// <summary>
-        /// Gets or sets the current script by ID (see GetAttachedDebuggersByIdAndName). 
-        /// New vscode connections will attach to this debugger ID. Changing the current ID does NOT disconnect
-        /// connected clients.
-        /// </summary>
+        /// <summary>Gets or sets the default script by ID, without moving existing connections.</summary>
         public int? CurrentId
         {
             get
             {
-                lock (m_Lock) return m_Current != null ? m_Current.Id : (int?) null;
+                lock (m_Lock) return m_Current?.Id;
             }
             set
             {
                 lock (m_Lock)
                 {
                     if (value == null)
-                    {
                         m_Current = null;
-                        return;
-                    }
-
-                    var current = (m_DebuggerList.FirstOrDefault(d => d.Id == value));
-
-                    if (current == null)
-                        throw new ArgumentException("Cannot find debugger with given Id.");
-
-                    m_Current = current;
+                    else
+                        m_Current = m_DebuggerList.FirstOrDefault(d => d.Id == value) ??
+                            throw new ArgumentException("Cannot find debugger with given Id.");
                 }
             }
         }
 
-
-        /// <summary>
-        /// Gets or sets the current script. New vscode connections will attach to this script. Changing the current script does NOT disconnect
-        /// connected clients.
-        /// </summary>
+        /// <summary>Gets or sets the default script, without moving existing connections.</summary>
         public Script Current
         {
             get
             {
-                lock (m_Lock) return m_Current != null ? m_Current.Script : null;
+                lock (m_Lock) return m_Current?.Script;
             }
             set
             {
                 lock (m_Lock)
                 {
                     if (value == null)
-                    {
                         m_Current = null;
-                        return;
-                    }
-
-                    var current = (m_DebuggerList.FirstOrDefault(d => d.Script == value));
-
-                    if (current == null)
-                        throw new ArgumentException("Cannot find debugger with given script associated.");
-
-                    m_Current = current;
+                    else
+                        m_Current = m_DebuggerList.FirstOrDefault(d => d.Script == value) ??
+                            throw new ArgumentException("Cannot find debugger with given script associated.");
                 }
             }
         }
 
-        /// <summary>
-        /// Detaches the specified script. The debugger attached to that script will get disconnected.
-        /// </summary>
-        /// <param name="script">The script.</param>
+        /// <summary>Detaches the specified script and closes its connections.</summary>
         /// <exception cref="ArgumentException">Thrown if the script cannot be found.</exception>
         public void Detach(Script script)
         {
             lock (m_Lock)
             {
                 var removed = m_DebuggerList.FirstOrDefault(d => d.Script == script);
-
                 if (removed == null)
                     throw new ArgumentException("Cannot detach script - not found.");
 
-                removed.Client = null;
-
+                foreach (var client in m_Clients.Where(pair => pair.Value == removed))
+                    client.Key.Dispose();
+                removed.Detach();
                 m_DebuggerList.Remove(removed);
-
                 if (m_Current == removed)
-                {
-                    if (m_DebuggerList.Count > 0)
-                        m_Current = m_DebuggerList[m_DebuggerList.Count - 1];
-                    else
-                        m_Current = null;
-                }
+                    m_Current = m_DebuggerList.LastOrDefault();
             }
         }
 
-        /// <summary>
-        /// Gets or sets a delegate which will be called when logging messages are generated
-        /// </summary>
+        /// <summary>Gets or sets a delegate which receives log messages.</summary>
         public Action<string> Logger { get; set; }
 
-
-        /// <summary>
-        /// Gets the debugger object. Obsolete, use the new interface using the Attach method instead.
-        /// </summary>
-        // [Obsolete("Use the Attach method instead.")]
         public IDebugger GetDebugger()
         {
             lock (m_Lock)
                 return m_Current;
         }
 
-        /// <summary>
-        /// Stops listening
-        /// </summary>
-        /// <exception cref="InvalidOperationException">Cannot stop; server was not started.</exception>
+        /// <summary>Stops listening, closes active connections and releases attached scripts.</summary>
         public void Dispose()
         {
-            m_StopEvent.Set();
+            lock (m_Lock)
+            {
+                if (m_Disposed)
+                    return;
+                m_Disposed = true;
+                m_Listener?.Stop();
+                m_Listener = null;
+                foreach (var socket in m_Clients.Keys)
+                    socket.Dispose();
+                m_Clients.Clear();
+                foreach (var debugger in m_DebuggerList)
+                    debugger.Detach();
+                m_DebuggerList.Clear();
+                m_Current = null;
+            }
         }
 
-        /// <summary>
-        /// Starts listening on the localhost for incoming connections.
-        /// </summary>
+        /// <summary>The bound TCP port after Start, or the requested port before Start.</summary>
+        public int Port
+        {
+            get
+            {
+                lock (m_Lock)
+                    return m_Listener == null ? m_Port : ((IPEndPoint)m_Listener.LocalEndpoint).Port;
+            }
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (m_Disposed)
+                throw new ObjectDisposedException(nameof(MoonSharpVsCodeDebugServer));
+        }
+
+        /// <summary>Starts listening on the localhost for incoming connections.</summary>
         public MoonSharpVsCodeDebugServer Start()
         {
             lock (m_Lock)
             {
-                if (m_Started)
+                ThrowIfDisposed();
+                if (m_Listener != null)
                     throw new InvalidOperationException("Cannot start; server has already been started.");
 
-                m_StopEvent.Reset();
-
-                TcpListener serverSocket = null;
-                serverSocket = new TcpListener(IPAddress.Parse("127.0.0.1"), m_Port);
-                serverSocket.Start();
-
-                SpawnThread("VsCodeDebugServer_" + m_Port.ToString(), () => ListenThread(serverSocket));
-
-                m_Started = true;
-
+                var listener = new TcpListener(IPAddress.Loopback, m_Port);
+                try
+                {
+                    listener.Start();
+                    m_Listener = listener;
+                    SpawnThread("VsCodeDebugServer_" + Port, () => ListenThread(listener));
+                }
+                catch
+                {
+                    m_Listener = null;
+                    listener.Stop();
+                    throw;
+                }
                 return this;
             }
         }
 
-
-        private void ListenThread(TcpListener serverSocket)
+        private void ListenThread(TcpListener listener)
         {
             try
             {
-                while (!m_StopEvent.WaitOne(0))
+                while (true)
                 {
-#if DOTNET_CORE
-					var task = serverSocket.AcceptSocketAsync();
-					task.Wait();
-					var clientSocket = task.Result;
-#else
-                    var clientSocket = serverSocket.AcceptSocket();
-#endif
-
-                    if (clientSocket != null)
+                    var socket = listener.AcceptSocket();
+                    lock (m_Lock)
                     {
-                        string sessionId = Guid.NewGuid().ToString("N");
-                        Log("[{0}] : Accepted connection from client {1}", sessionId, clientSocket.RemoteEndPoint);
-
-                        SpawnThread("VsCodeDebugSession_" + sessionId, () =>
+                        if (m_Disposed)
                         {
-                            using (var networkStream = new NetworkStream(clientSocket))
-                            {
-                                try
-                                {
-                                    RunSession(sessionId, networkStream);
-                                }
-                                catch (Exception ex)
-                                {
-                                    Log("[{0}] : Error : {1}", ex.Message);
-                                }
-                            }
+                            socket.Dispose();
+                            return;
+                        }
 
-#if DOTNET_CORE
-							clientSocket.Dispose();
-#else
-                            clientSocket.Close();
-#endif
-                            Log("[{0}] : Client connection closed", sessionId);
-                        });
+                        var debugger = m_Current;
+                        var sessionId = Guid.NewGuid().ToString("N");
+                        try
+                        {
+                            socket.SendTimeout = 5000;
+                            m_Clients.Add(socket, debugger);
+                            SpawnThread("VsCodeDebugSession_" + sessionId, () => RunSession(sessionId, socket, debugger));
+                        }
+                        catch
+                        {
+                            m_Clients.Remove(socket);
+                            socket.Dispose();
+                            throw;
+                        }
                     }
                 }
             }
             catch (Exception e)
             {
-                Log("Fatal error in listening thread : {0}", e.Message);
+                lock (m_Lock)
+                    if (m_Disposed)
+                        return;
+                Log("Error in debugger listener: {0}", e.Message);
             }
             finally
             {
-                if (serverSocket != null)
-                    serverSocket.Stop();
+                lock (m_Lock)
+                {
+                    if (m_Listener == listener)
+                    {
+                        listener.Stop();
+                        m_Listener = null;
+                    }
+                }
             }
         }
 
@@ -287,136 +271,124 @@ namespace MoonSharp.VsCodeDebugger
         {
             get
             {
-                if (m_Current == null)
-                    return false;
-
-                if (m_Current.Client == null)
-                    return false;
-
-                return true;
+                lock (m_Lock)
+                    return m_Current?.Client != null;
             }
         }
 
-
-        private void RunSession(string sessionId, NetworkStream stream)
+        private void RunSession(string sessionId, Socket socket, AsyncDebugger debugger)
         {
-            DebugSession debugSession = null;
-
-            lock (m_Lock)
+            MoonSharpDebugSession session = null;
+            try
             {
-                if (m_Current != null)
+                using (var stream = new NetworkStream(socket, ownsSocket: false))
                 {
-                    debugSession = new MoonSharpDebugSession(this, m_Current);
-                    // Connected = true;
-                }
-                else
-                {
-                    debugSession = new EmptyDebugSession(this);
+                    DebugSession protocol = debugger == null ? (DebugSession)new EmptyDebugSession(this) :
+                        (session = new MoonSharpDebugSession(this, debugger));
+                    protocol.ProcessLoop(stream, stream);
                 }
             }
-
-
-            debugSession.ProcessLoop(stream, stream);
+            catch (ObjectDisposedException)
+            {
+                // Dispose or Detach can close the socket while a session is starting or reading.
+            }
+            catch (Exception ex)
+            {
+                Log("[{0}] : Debugger session ended: {1}", sessionId, ex.Message);
+            }
+            finally
+            {
+                if (session != null)
+                    debugger.ClearClient(session);
+                socket.Dispose();
+                lock (m_Lock)
+                    m_Clients.Remove(socket);
+            }
         }
 
         private void Log(string format, params object[] args)
         {
             Action<string> logger = Logger;
-
             if (logger != null)
             {
-                string msg = string.Format(format, args);
-                logger(msg);
+                try
+                {
+                    logger(string.Format(format, args));
+                }
+                catch (Exception)
+                {
+                    // A log callback must not take down the listener or session worker.
+                }
             }
         }
 
-
         private static void SpawnThread(string name, Action threadProc)
         {
-#if DOTNET_CORE
-			System.Threading.Tasks.Task.Run(() => threadProc());
-#else
-            new System.Threading.Thread(() => threadProc())
-                {
-                    IsBackground = true,
-                    Name = name
-                }
-                .Start();
-#endif
+            new System.Threading.Thread(() => threadProc()) { IsBackground = true, Name = name }.Start();
         }
     }
 }
 
 #else
-						using System;
+using System;
 using System.Collections.Generic;
 using MoonSharp.Interpreter;
 using MoonSharp.Interpreter.Debugging;
 
 namespace MoonSharp.VsCodeDebugger
 {
-	public class MoonSharpVsCodeDebugServer : IDisposable
-	{
-		public MoonSharpVsCodeDebugServer(int port = 41912)
-		{
-		}
+    public class MoonSharpVsCodeDebugServer : IDisposable
+    {
+        public MoonSharpVsCodeDebugServer(int port = 41912)
+        {
+        }
 
-		[Obsolete("Use the constructor taking only a port, and the 'Attach' method instead.")]
-		public MoonSharpVsCodeDebugServer(Script script, int port, Func<SourceCode, string> sourceFinder = null)
-		{
-		}
+        [Obsolete("Use the constructor taking only a port, and the 'Attach' method instead.")]
+        public MoonSharpVsCodeDebugServer(Script script, int port, Func<SourceCode, string> sourceFinder = null)
+        {
+        }
 
-		public void AttachToScript(Script script, string name, Func<SourceCode, string> sourceFinder = null)
-		{
-		}
+        public void AttachToScript(Script script, string name, Func<SourceCode, string> sourceFinder = null)
+        {
+        }
 
-		public IEnumerable<KeyValuePair<int, string>> GetAttachedDebuggersByIdAndName()
-		{
-			yield break;
-		}
+        public IEnumerable<KeyValuePair<int, string>> GetAttachedDebuggersByIdAndName()
+        {
+            yield break;
+        }
 
+        public int? CurrentId
+        {
+            get { return null; }
+            set { }
+        }
 
-		public int? CurrentId
-		{
-			get { return null; }
-			set { }
-		}
+        public Script Current
+        {
+            get { return null; }
+            set { }
+        }
 
+        public void Detach(Script script)
+        {
+        }
 
-		public Script Current
-		{
-			get { return null; }
-			set { }
-		}
+        public Action<string> Logger { get; set; }
 
-		/// <summary>
-		/// Detaches the specified script. The debugger attached to that script will get disconnected.
-		/// </summary>
-		/// <param name="script">The script.</param>
-		/// <exception cref="ArgumentException">Thrown if the script cannot be found.</exception>
-		public void Detach(Script script)
-		{
+        [Obsolete("Use the Attach method instead.")]
+        public IDebugger GetDebugger()
+        {
+            return null;
+        }
 
-		}
+        public void Dispose()
+        {
+        }
 
-		public Action<string> Logger { get; set; }
-
-		
-		[Obsolete("Use the Attach method instead.")]
-		public IDebugger GetDebugger()
-		{
-			return null;
-		}
-
-		public void Dispose()
-		{
-		}
-
-		public MoonSharpVsCodeDebugServer Start()
-		{
-			return this;
-		}
-
-	}
+        public MoonSharpVsCodeDebugServer Start()
+        {
+            return this;
+        }
+    }
 }
 #endif

@@ -78,6 +78,31 @@ namespace MoonSharp.VsCodeDebugger.DebuggerLogic
             }
         }
 
+        /// <summary>
+        /// Clears the client if it is still the given one, without notifying it. Used when a
+        /// connection has already ended, so a paused script resumes instead of waiting forever.
+        /// </summary>
+        public void ClearClient(IAsyncDebuggerClient client)
+        {
+            lock (m_Lock)
+            {
+                if (client == null || m_Client__ != client)
+                    return;
+                m_Client__ = null;
+                m_PendingAction = null;
+            }
+        }
+
+        /// <summary>Disconnects the current client and drops any queued action.</summary>
+        public void Detach()
+        {
+            lock (m_Lock)
+            {
+                Client = null;
+                m_PendingAction = null;
+            }
+        }
+
         DebuggerAction IDebugger.GetAction(int ip, SourceRef sourceref)
         {
             PauseRequested = false;

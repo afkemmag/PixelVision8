@@ -28,9 +28,10 @@ SOFTWARE.
 using MoonSharp.Interpreter;
 using MoonSharp.Interpreter.Serialization.Json;
 using System;
+using System.Globalization;
 using System.IO;
 using System.Text;
-using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace MoonSharp.VsCodeDebugger.SDK
 {
@@ -123,55 +124,68 @@ namespace MoonSharp.VsCodeDebugger.SDK
 
         protected const int BUFFER_SIZE = 4096;
         protected const string TWO_CRLF = "\r\n\r\n";
-        protected static readonly Regex CONTENT_LENGTH_MATCHER = new Regex(@"Content-Length: (\d+)");
-
         protected static readonly Encoding Encoding = System.Text.Encoding.UTF8;
-
-        private int _sequenceNumber;
-
+        private const int MaxHeaderBytes = 8 * 1024;
+        private const int MaxBodyBytes = 16 * 1024 * 1024;
+        private readonly object _writeLock = new object();
+        private readonly object _stopLock = new object();
+        private int _sequenceNumber = 1;
         private Stream _outputStream;
-
-        private ByteBuffer _rawData;
-        private int _bodyLength;
-
-        private bool _stopRequested;
-
-
-        public ProtocolServer()
-        {
-            _sequenceNumber = 1;
-            _bodyLength = -1;
-            _rawData = new ByteBuffer();
-        }
+        private CancellationTokenSource _readCancellation;
+        private volatile bool _stopRequested;
 
         public void ProcessLoop(Stream inputStream, Stream outputStream)
         {
-            _outputStream = outputStream;
-
-            byte[] buffer = new byte[BUFFER_SIZE];
-
-            _stopRequested = false;
-            while (!_stopRequested)
+            CancellationToken cancellation;
+            lock (_stopLock)
             {
-                var read = inputStream.Read(buffer, 0, buffer.Length);
+                if (_stopRequested)
+                    return;
+                if (_readCancellation != null)
+                    throw new InvalidOperationException("The protocol loop is already running.");
+                _readCancellation = new CancellationTokenSource();
+                cancellation = _readCancellation.Token;
+            }
 
-                if (read == 0)
+            lock (_writeLock)
+                _outputStream = outputStream;
+            try
+            {
+                var reader = new FrameReader(inputStream, cancellation);
+                while (!_stopRequested)
                 {
-                    // end of stream
-                    break;
+                    var body = reader.ReadFrame();
+                    if (body == null || _stopRequested)
+                        break;
+                    Dispatch(Encoding.GetString(body));
                 }
-
-                if (read > 0)
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
+                // Stop cancels an outstanding read on streams that support cancellation.
+            }
+            finally
+            {
+                lock (_writeLock)
+                    _outputStream = null;
+                lock (_stopLock)
                 {
-                    _rawData.Append(buffer, read);
-                    ProcessData();
+                    _stopRequested = true;
+                    _readCancellation.Dispose();
+                    _readCancellation = null;
                 }
             }
         }
 
         public void Stop()
         {
-            _stopRequested = true;
+            lock (_stopLock)
+            {
+                if (_stopRequested)
+                    return;
+                _stopRequested = true;
+                _readCancellation?.Cancel();
+            }
         }
 
         public void SendEvent(Event e)
@@ -182,45 +196,6 @@ namespace MoonSharp.VsCodeDebugger.SDK
         protected abstract void DispatchRequest(string command, Table args, Response response);
 
         // ---- private ------------------------------------------------------------------------
-
-        private void ProcessData()
-        {
-            while (true)
-            {
-                if (_bodyLength >= 0)
-                {
-                    if (_rawData.Length >= _bodyLength)
-                    {
-                        var buf = _rawData.RemoveFirst(_bodyLength);
-
-                        _bodyLength = -1;
-
-                        Dispatch(Encoding.GetString(buf));
-
-                        continue; // there may be more complete messages to process
-                    }
-                }
-                else
-                {
-                    string s = _rawData.GetString(Encoding);
-                    var idx = s.IndexOf(TWO_CRLF);
-                    if (idx != -1)
-                    {
-                        Match m = CONTENT_LENGTH_MATCHER.Match(s);
-                        if (m.Success && m.Groups.Count == 2)
-                        {
-                            _bodyLength = Convert.ToInt32(m.Groups[1].ToString());
-
-                            _rawData.RemoveFirst(idx + TWO_CRLF.Length);
-
-                            continue; // try to handle a complete message
-                        }
-                    }
-                }
-
-                break;
-            }
-        }
 
         private void Dispatch(string req)
         {
@@ -236,7 +211,9 @@ namespace MoonSharp.VsCodeDebugger.SDK
 
                     DispatchRequest(request.Get("command").String, request.Get("arguments").Table, response);
 
-                    SendMessage(response);
+                    // Handlers can send the response themselves to order it with events.
+                    if (response.seq == 0)
+                        SendMessage(response);
                 }
             }
             catch
@@ -246,28 +223,31 @@ namespace MoonSharp.VsCodeDebugger.SDK
 
         protected void SendMessage(ProtocolMessage message)
         {
-            message.seq = _sequenceNumber++;
+            lock (_writeLock)
+            {
+                if (_outputStream == null || _stopRequested)
+                    return;
 
-            if (TRACE_RESPONSE && message.type == "response")
-            {
-                Console.Error.WriteLine(string.Format(" R: {0}", JsonTableConverter.ObjectToJson(message)));
-            }
+                message.seq = _sequenceNumber++;
+                if (TRACE_RESPONSE && message.type == "response")
+                    Console.Error.WriteLine(" R: {0}", JsonTableConverter.ObjectToJson(message));
+                if (TRACE && message is Event e)
+                    Console.Error.WriteLine("E {0}: {1}", e.@event, JsonTableConverter.ObjectToJson(e.body));
 
-            if (TRACE && message.type == "event")
-            {
-                Event e = (Event) message;
-                Console.Error.WriteLine(string.Format("E {0}: {1}", e.@event, JsonTableConverter.ObjectToJson(e.body)));
-            }
-
-            var data = ConvertToBytes(message);
-            try
-            {
-                _outputStream.Write(data, 0, data.Length);
-                _outputStream.Flush();
-            }
-            catch (Exception)
-            {
-                // ignore
+                var data = ConvertToBytes(message);
+                try
+                {
+                    _outputStream.Write(data, 0, data.Length);
+                    _outputStream.Flush();
+                }
+                catch (IOException)
+                {
+                    Stop();
+                }
+                catch (ObjectDisposedException)
+                {
+                    Stop();
+                }
             }
         }
 
@@ -277,8 +257,8 @@ namespace MoonSharp.VsCodeDebugger.SDK
             var asJson = JsonTableConverter.ObjectToJson(request);
             byte[] jsonBytes = Encoding.GetBytes(asJson);
 
-            string header = string.Format("Content-Length: {0}{1}", jsonBytes.Length, TWO_CRLF);
-            byte[] headerBytes = Encoding.GetBytes(header);
+            string header = "Content-Length: " + jsonBytes.Length.ToString(CultureInfo.InvariantCulture) + TWO_CRLF;
+            byte[] headerBytes = System.Text.Encoding.ASCII.GetBytes(header);
 
             byte[] data = new byte[headerBytes.Length + jsonBytes.Length];
             System.Buffer.BlockCopy(headerBytes, 0, data, 0, headerBytes.Length);
@@ -286,45 +266,76 @@ namespace MoonSharp.VsCodeDebugger.SDK
 
             return data;
         }
-    }
-
-    //--------------------------------------------------------------------------------------
-
-    class ByteBuffer
-    {
-        private byte[] _buffer;
-
-        public ByteBuffer()
+        private sealed class FrameReader
         {
-            _buffer = new byte[0];
-        }
+            private readonly Stream _stream;
+            private readonly CancellationToken _cancellation;
+            private readonly byte[] _buffer = new byte[BUFFER_SIZE];
+            private readonly byte[] _header = new byte[MaxHeaderBytes];
+            private int _offset;
+            private int _end;
 
-        public int Length
-        {
-            get { return _buffer.Length; }
-        }
+            internal FrameReader(Stream stream, CancellationToken cancellation)
+            {
+                _stream = stream;
+                _cancellation = cancellation;
+            }
 
-        public string GetString(Encoding enc)
-        {
-            return enc.GetString(_buffer);
-        }
+            private bool HasData()
+            {
+                _cancellation.ThrowIfCancellationRequested();
+                if (_offset == _end)
+                {
+                    _offset = 0;
+                    _end = _stream.ReadAsync(_buffer, 0, _buffer.Length, _cancellation).GetAwaiter().GetResult();
+                }
+                return _end != 0;
+            }
 
-        public void Append(byte[] b, int length)
-        {
-            byte[] newBuffer = new byte[_buffer.Length + length];
-            System.Buffer.BlockCopy(_buffer, 0, newBuffer, 0, _buffer.Length);
-            System.Buffer.BlockCopy(b, 0, newBuffer, _buffer.Length, length);
-            _buffer = newBuffer;
-        }
+            internal byte[] ReadFrame()
+            {
+                for (int i = 0; i < _header.Length; i++)
+                {
+                    if (!HasData())
+                        return null;
+                    _header[i] = _buffer[_offset++];
+                    if (i >= 3 && _header[i - 3] == '\r' && _header[i - 2] == '\n' &&
+                        _header[i - 1] == '\r' && _header[i] == '\n')
+                    {
+                        var body = new byte[GetBodyLength(i - 3)];
+                        int received = 0;
+                        while (received < body.Length)
+                        {
+                            if (!HasData())
+                                return null;
+                            int count = Math.Min(body.Length - received, _end - _offset);
+                            Buffer.BlockCopy(_buffer, _offset, body, received, count);
+                            _offset += count;
+                            received += count;
+                        }
+                        return body;
+                    }
+                }
+                throw new InvalidDataException("Debug protocol header is too large.");
+            }
 
-        public byte[] RemoveFirst(int n)
-        {
-            byte[] b = new byte[n];
-            System.Buffer.BlockCopy(_buffer, 0, b, 0, n);
-            byte[] newBuffer = new byte[_buffer.Length - n];
-            System.Buffer.BlockCopy(_buffer, n, newBuffer, 0, _buffer.Length - n);
-            _buffer = newBuffer;
-            return b;
+            private int GetBodyLength(int headerLength)
+            {
+                var headers = System.Text.Encoding.ASCII.GetString(_header, 0, headerLength);
+                int length = 0;
+                foreach (var line in headers.Split(new[] { "\r\n" }, StringSplitOptions.None))
+                {
+                    int separator = line.IndexOf(':');
+                    if (separator < 0 || !line.Substring(0, separator).Equals("Content-Length", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (length != 0 || !int.TryParse(line.Substring(separator + 1).Trim(), NumberStyles.None,
+                            CultureInfo.InvariantCulture, out length) || length <= 0 || length > MaxBodyBytes)
+                        throw new InvalidDataException("Invalid debug protocol Content-Length.");
+                }
+                if (length == 0)
+                    throw new InvalidDataException("Missing debug protocol Content-Length.");
+                return length;
+            }
         }
     }
 }
