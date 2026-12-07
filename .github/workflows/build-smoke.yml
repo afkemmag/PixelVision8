@@ -30,3 +30,4 @@ jobs:
       # The smoke tests do not need the legacy PDF tool's postinstall binary.
       - run: npm install --ignore-scripts --package-lock=false --no-audit --no-fund
       - run: npm test
+      - run: dotnet test tests/PixelVision8.CompatibilityTests/PixelVision8.CompatibilityTests.csproj --nologo

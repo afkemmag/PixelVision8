@@ -28,6 +28,8 @@ To use the Gulp packaging or VS Code tasks, install [Node.js](https://nodejs.org
 
 Run `npm test` to build the solution and smoke-test game template generation. This refreshes `Releases/DotnetTemplate` and builds a sample in a temporary directory; it does not launch a game or publish a release.
 
+Run `dotnet test tests/PixelVision8.CompatibilityTests/PixelVision8.CompatibilityTests.csproj` for the headless compatibility suite. It uses the same .NET 9 SDK as the build CI, references the shipped Desktop engine, and exercises game scripts, archives, saves, and the software framebuffer without opening a window.
+
 The `npx gulp package` task stages Windows, macOS, and Linux ZIPs in `Releases/Final/`.
 
 Finally, you can use Visual Studio Code to debug a build by running one of the custom tasks included in the `.vscode` folder.
