@@ -64,11 +64,10 @@ jobs:
           echo "CURRENT=${my_array[0]:1}.$((${my_array[1]} - 1)).$((${my_array[2]}))" >> $GITHUB_ENV
           echo "PREVIOUS=${my_array[0]:1}.$((${my_array[1]} - 2)).0" >> $GITHUB_ENV
 
-     # Setup dotnet v6.0.x
-      - name: Setup .NET Core
-        uses: actions/setup-dotnet@v1
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 6.0.x
+          global-json-file: global.json
 
       - name: Use Node.js
         uses: actions/setup-node@v1

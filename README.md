@@ -17,7 +17,7 @@ The platform is incredibly modular and built on a "chip" system that supports sw
 
 I've tried my best to make compiling Pixel Vision 8 from the source as easy as possible. While you can learn more about this in the [docs](https://github.com/PixelVision8/PixelVision8/wiki), here is the quickest way to build PV8 from scratch:
 
-From the repository root, build all four runners with a [.NET SDK](https://dotnet.microsoft.com/download). The runners still target `net6.0`; launching this framework-dependent build requires the legacy .NET 6 runtime until the runtime migration lands. No Node.js installation is needed for the direct build.
+From the repository root, build all four runners with the [.NET 10 LTS SDK](https://dotnet.microsoft.com/download/dotnet/10.0) selected by `global.json` (10.0.404 or a later patch in the 10.0.4xx feature band). The framework-dependent runner uses the .NET 10 runtime included in the SDK. No Node.js installation is needed for the direct build.
 
 ```sh
 dotnet build PixelVision8.sln
@@ -28,7 +28,7 @@ To use the Gulp packaging or VS Code tasks, install [Node.js](https://nodejs.org
 
 Run `npm test` to build the solution and smoke-test game template generation. This refreshes `Releases/DotnetTemplate` and builds a sample in a temporary directory; it does not launch a game or publish a release.
 
-Run `dotnet test tests/PixelVision8.CompatibilityTests/PixelVision8.CompatibilityTests.csproj` for the headless compatibility suite. It uses the same .NET 9 SDK as the build CI, references the shipped Desktop engine, and exercises game scripts, archives, saves, and the software framebuffer without opening a window.
+Run `dotnet test tests/PixelVision8.CompatibilityTests/PixelVision8.CompatibilityTests.csproj` for the headless compatibility suite. It uses the same .NET 10 SDK selection as CI, references the shipped Desktop engine, and exercises game scripts, archives, saves, and the software framebuffer without opening a window.
 
 The `npx gulp package` task stages Windows, macOS, and Linux ZIPs in `Releases/Final/`.
 
