@@ -78,14 +78,22 @@ public class ArchiveImportTests
     public void WorkspaceLoadsTheExistingPv8FromAReadOnlyMount()
     {
         var fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures");
-        var readOnly = new ReadOnlyFileSystem(new PhysicalFileSystem(fixtures));
-        using var workspace = new WorkspaceService(new(WorkspacePath.Parse("/Disks/"), readOnly));
-        workspace.archiveExtensions = new List<string> { "pv8" };
-        Assert.Contains("/Game/info.json", workspace.LoadGame("/Disks/EmptyGame.pv8"));
-        Assert.NotEmpty(workspace.ReadTextFromFile(WorkspacePath.Parse("/Game/code.lua")));
-        workspace.ArchiveImportLimits = new ZipImportLimits(maxEntries: 1);
-        Assert.Throws<InvalidDataException>(() => workspace.LoadGame("/Disks/EmptyGame.pv8"));
-        Assert.NotEmpty(workspace.ReadTextFromFile(WorkspacePath.Parse("/Game/code.lua")));
+        var directory = Directory.CreateTempSubdirectory("pv8-archive-");
+        try
+        {
+            // Physical mounts can open files exclusively. Do not lock the shared fixture while
+            // the parallel framebuffer tests are reading it.
+            File.Copy(Path.Combine(fixtures, "EmptyGame.pv8"), Path.Combine(directory.FullName, "EmptyGame.pv8"));
+            var readOnly = new ReadOnlyFileSystem(new PhysicalFileSystem(directory.FullName));
+            using var workspace = new WorkspaceService(new(WorkspacePath.Parse("/Disks/"), readOnly));
+            workspace.archiveExtensions = new List<string> { "pv8" };
+            Assert.Contains("/Game/info.json", workspace.LoadGame("/Disks/EmptyGame.pv8"));
+            Assert.NotEmpty(workspace.ReadTextFromFile(WorkspacePath.Parse("/Game/code.lua")));
+            workspace.ArchiveImportLimits = new ZipImportLimits(maxEntries: 1);
+            Assert.Throws<InvalidDataException>(() => workspace.LoadGame("/Disks/EmptyGame.pv8"));
+            Assert.NotEmpty(workspace.ReadTextFromFile(WorkspacePath.Parse("/Game/code.lua")));
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     private static MemoryStream Archive(params (string Name, string Text)[] entries)
