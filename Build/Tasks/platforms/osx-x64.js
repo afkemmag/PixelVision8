@@ -1,6 +1,6 @@
 const gulp = require('gulp');
 const rename = require('gulp-rename');
-const replace = require('gulp-string-replace');
+const replace = require('gulp-replace');
 var fs = require('fs');
 const path = require('path');
 
@@ -25,7 +25,7 @@ gulp.task('mac-bundle-finish', function(done) {
     });
 
 gulp.task('mac-icon', function() {
-    return gulp.src(path.posix.join(path.posix.dirname(process.env.PROJECT), 'Icon.icns'))
+    return gulp.src(path.posix.join(path.posix.dirname(process.env.PROJECT), 'Icon.icns'), { encoding: false })
         .pipe(rename('App.icns'))
         .pipe(gulp.dest(process.env.BUILD_PATH + "/" + process.env.APP_NAME + ".app/Contents/Resources/"));
     }
@@ -46,7 +46,7 @@ gulp.task('mac-plist', function() {
     <string>Copyright © " + process.env.APP_NAME + " 2020</string>";
 
     return gulp.src([process.env.SCRIPTS + "Templates/Info.plist"])
-    .pipe(replace('%appinfo%', plistData))
+    .pipe(replace('%appinfo%', () => plistData))
     .pipe(gulp.dest(process.env.BUILD_PATH + process.env.APP_NAME + ".app/Contents/"))
 });
 
