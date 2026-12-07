@@ -36,7 +36,7 @@ A Pixel Vision 8 Runner is any code wrapper that bridges the gap between the cor
 
 * Manages the loading and playing of games plus their associated files.
 
-Pixel Vision 8 Runners solution files can be found inside of the Projects folder. You'll find several different types of runners as well as the Unit Tests and the main Pixel Vision 8 Project.
+Open `PixelVision8.sln` at the repository root to build the Desktop, C#, Lua, and Roslyn runners. The projects live under `Runners/`.
 
 ![MakingCSharpGames_image_2_v2](images/MakingCSharpGames_image_2_v2.png)
 
@@ -62,13 +62,13 @@ Node will install all of the dependencies you need to run the build script to yo
 
 ![compiling_npm_install](images/compiling_npm_install.png)
 
-When everythign is installing, you can run any of the following commands based on what Runner you want to launch:
+Once the dependencies are installed, use the following commands to build individual runners:
 
 | Runner        | Command           | Notes                                                        |
 | ------------- | ----------------- | ------------------------------------------------------------ |
-| C# Runner     | `gulp run-csharp` | Launches the default C# Runner for pure C# game development. |
-| Lua Runner    | `gulp run-lua`    | Launches the default Lua Runner with support for live reloading Lua code (`Crtl + 4`) |
-| Roslyn Runner | `gulp run-roslyn` | Launches the default Roslyn Runner for C# game development with support for live reloading C# code (`Crtl + 4`) |
+| C# Runner     | `npx gulp build-csharp-runner-task` | Builds the standalone C# runner. |
+| Lua Runner    | `npx gulp build-lua-runner-task` | Builds the standalone Lua runner. |
+| Roslyn Runner | `npx gulp build-roslyn-runner-task` | Builds the runtime-compiled C# runner. |
 
 From here you can start the build and you will end up with the following based on which Runner you launch.
 
@@ -88,15 +88,14 @@ These NuGet projects are not included in the git repo so you may need to force t
 
 ## Compiling Pixel Vision 8
 
-If you want to recompile Pixel Vision 8's IDE from the source code, you can do so by opening `Projects/PixelVision8/PixelVision8.CoreDesktop.csproj` in Visual Studio or Rider. 
+To build only the Desktop runner, open `Runners/Desktop/PixelVision8.DesktopRunner.csproj` in your IDE or run the following from the repository root:
 
-Likewise, you can run the following on the command line to use the automated build script:
-
-```	bash
-> gulp run-pv8
+```sh
+dotnet build Runners/Desktop/PixelVision8.DesktopRunner.csproj
+dotnet "Runners/Desktop/bin/Debug/Pixel Vision 8.dll"
 ```
 
-This will compile the file Pixel Vision 8 IDE, and automatically mount the Pixel Vision OS and API Example disks.
+The framework-dependent build currently requires the .NET 6 runtime to launch. For VS Code, use the **Desktop Runner** launch configuration after installing the Node.js dependencies.
 
 ![pv8_build_from_script](images/pv8_build_from_script.png)
 
@@ -108,28 +107,16 @@ The Pixel Vision 8 project will automatically create a `Workspace` folder when i
 | MacOS   | /Users/UserName/PixelVision8/PixelVision8/Workspace/      |
 | Linux   | /Users/UserName/PixelVision8/PixelVision8/Workspace/      |
 
-By default, Pixel Vision 8's IDE doesn't have an OS installed. Instead, the OS disk is passed in as a command line paramitor in the build script. You can change the default disks by openeing the `Build/Tasks/launch.js` file and replacing the `additionalArgs` in the `build-pv8` task.
+In Pixel Vision OS, you can drop a `.pv8` disk or game folder onto the runner window to load it.
 
-```javascript
-gulp.task('build-pv8', ()=>{
-  return gulp.src(process.env.PROJECT, {read: false})
-      .pipe(run({
-        additionalArgs: [process.env.DISKS + 'PixelVisionOS/', process.env.DISKS + 'APIExamples/'], //process.env.DISKS + 'TinyCard/'], // APIExamples ['-d', 'Disks/PixelVisionOS/', '-disk', 'Disks/APIExamples/']
-        echo: true
-    }));
-});
-```
-
-If you want to use the OS and all of the tools, simply change the second disk path to your own game. Or, you can just have PV8 boot directly into your game by passing in a single disk path. Finally, if you are using Pixel Vision OS, you can drop any `.pv8` disk, or game folder onto the Runner’s window and it will attempt to load it up. 
-
-The biggest difference here is that the Pixel Vision 8 Runner creates a mount point for the OS folder which you can access internally at `/PixelVisionOS/` and includes all of the logic needed to access the virtual filesystem (VFS) inside of the user's `Workspace` folder. You'll also have the ability to run both C# and Lua games. So, if your game needs access to a VFS, requires the `GameEditor`, or the ability to export and save files, you can customize the `PixelVision8.CoreDesktop.csproj` project for your own needs.
+The Desktop runner mounts the OS folder at `/PixelVisionOS/` and supports the workspace virtual filesystem, the game editor, and both C# and Lua games.
 
 ## Release Build
 
 If you would like to create a release build of Pixel Vision 8, or see how the automated but script works, simply type the following in the command line:
 
-``` bash
-> gulp
+```sh
+npx gulp package
 ```
 
 This will run through all of the release tasks and create a new folder called `Releases` in the root of the project folder.

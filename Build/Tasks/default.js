@@ -14,7 +14,7 @@ gulp.task(
     gulp.series( ['build-desktop-runner-task'] )
   );
   
-let project = "./Runners/Desktop/PixelVision8.CSharpRunner.csproj"
+let project = "./Runners/CSharpRunner/PixelVision8.CSharpRunner.csproj"
 
 // The default task just build the game locally which you can launch and debug
 gulp.task('build-csharp-runner-task', gulp.series([shell.task('dotnet build ' + project + options)]))
