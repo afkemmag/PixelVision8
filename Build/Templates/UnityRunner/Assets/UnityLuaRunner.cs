@@ -27,6 +27,7 @@ using MoonSharp.Interpreter;
 using MoonSharp.Interpreter.Loaders;
 using PixelVision8.Player;
 using UnityEngine;
+using UnityEngine.Networking;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
@@ -110,38 +111,48 @@ namespace PixelVision8.Runner
 
         public void LoadFromZip(string path)
         {
-            var www = new WWW(path);
-            StartCoroutine(WaitForRequest(www));
+            StartCoroutine(WaitForRequest(ToRequestUri(path)));
         }
 
         protected bool displayProgress = true;
 
-        private IEnumerator WaitForRequest(WWW www)
+        // UnityWebRequest needs a URI. WebGL passes an http(s) URL and Android's
+        // streamingAssetsPath is already a jar:file:// URI, but desktop players and
+        // the Editor pass plain file system paths, which must become file:// URIs.
+        private static string ToRequestUri(string path)
         {
-            yield return www;
+            return path.Contains("://") ? path : new Uri(Path.GetFullPath(path)).AbsoluteUri;
+        }
 
-            // check for errors
-            if (string.IsNullOrEmpty(www.error))
+        private IEnumerator WaitForRequest(string uri)
+        {
+            using (var request = UnityWebRequest.Get(uri))
             {
-                var mStream = new MemoryStream(www.bytes);
+                yield return request.SendWebRequest();
 
-                var zipHelper = new ZipFileHelper(mStream);
+                // check for errors
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    var mStream = new MemoryStream(request.downloadHandler.data);
 
-                _files = (from p in zipHelper.Files
-                where _fileExtensions.Any(val => p.EndsWith(val))
-                select p).ToArray();
+                    var zipHelper = new ZipFileHelper(mStream);
 
-                _fileLoader = zipHelper;
+                    _files = (from p in zipHelper.Files
+                    where _fileExtensions.Any(val => p.EndsWith(val))
+                    select p).ToArray();
 
-                // Create a script loader that looks for files via the File Loader instance
-                Script.DefaultOptions.ScriptLoader = new ScriptLoader(_fileLoader);
+                    _fileLoader = zipHelper;
 
-                // Load the game
-                LoadDefaultGame();
-            }
-            else
-            {
-                Debug.Log("WWW Error: " + www.error +" "+www.url);
+                    // Create a script loader that looks for files via the File Loader instance
+                    Script.DefaultOptions.ScriptLoader = new ScriptLoader(_fileLoader);
+
+                    // Load the game
+                    LoadDefaultGame();
+                }
+                else
+                {
+                    Debug.Log("UnityWebRequest Error: " + request.error + " " + request.url);
+                }
             }
         }
 

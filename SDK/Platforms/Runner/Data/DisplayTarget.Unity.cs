@@ -117,7 +117,7 @@ namespace PixelVision8.Runner
 
             // TODO only resize if needed
             // Now we can resize the redenerTexture to also match the new resolution.
-            _renderTexture.Resize(_gameWidth, _gameHeight);
+            _renderTexture.Reinitialize(_gameWidth, _gameHeight);
             
             // At this point, the Unity-specific UI is correctly configured. The CanvasScaler and AspectRetioFitter will ensure that 
             // the Texture we use to show the DisplayChip's pixel data will always maintain it's aspect ratio no matter what the game's 

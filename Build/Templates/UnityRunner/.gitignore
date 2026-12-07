@@ -16,3 +16,9 @@
 /*.vscode/
 Logs/
 *.DS_Store
+
+# The repository root ignores *.meta and **/packages/*, but this Unity template
+# must keep the .meta files that pin the GUIDs referenced by
+# Assets/UnityRunner.unity and the package manifest that pulls in uGUI.
+!*.meta
+!/Packages/manifest.json
