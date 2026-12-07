@@ -4,27 +4,26 @@
 // Licensed under the Microsoft Public License (MS-PL) except for a few
 // portions of the code. See LICENSE file in the project root for full 
 // license information. Third-party libraries used by Pixel Vision 8 are 
-// under their own licenses. Please refer to those libraries for details 
+// under their own licenses. Please refer to those libraries for details
 // on the license they use.
-// 
+//
 // Contributors
 // --------------------------------------------------------
 // This is the official list of Pixel Vision 8 contributors:
 //  
-// Jesse Freeman - @JesseFreeman
+// Jesse Freeman - @jessefreeman
 // Christina-Antoinette Neofotistou @CastPixel
-// Christer Kaitila - @McFunkypants
-// Pedro Medeiros - @saint11
+// Drake Williams - @drakewill
+// Christer Kaitila - @Kometbomb
 // Shawn Rakowski - @shwany
 //
 
-using PixelVision8.Player;
+using PixelVision8.Runner;
 using PixelVision8.Runner.Exporters;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading;
-using PixelVision8.Runner;
 
 namespace PixelVision8.Editor
 {
@@ -33,168 +32,169 @@ namespace PixelVision8.Editor
         protected readonly List<IExporter> exporters = new List<IExporter>();
         protected int currentParserID;
         protected int currentStep;
-        protected bool exporting;
+        protected volatile bool exporting;
         protected BackgroundWorker exportWorker;
         public Dictionary<string, byte[]> files = new Dictionary<string, byte[]>();
-        protected Dictionary<string, object> message = new Dictionary<string, object>();
+        protected volatile Dictionary<string, object> message = new Dictionary<string, object>();
         protected int totalParsers => exporters.Count;
         public int totalSteps;
         public bool completed => currentParserID >= totalParsers;
-        protected float percent => currentStep / (float) totalSteps;
+        protected float percent => totalSteps == 0 ? 0f : currentStep / (float) totalSteps;
 
-        public virtual bool IsExporting()
-        {
-            return exporting;
-        }
+        public virtual bool IsExporting() => exporting;
 
-        // TODO need to make this work like loading does
         public virtual int ReadExportPercent()
         {
-            return (int) (percent * 100);
+            // Reaching the end of the exporter steps does not mean the files have been persisted.
+            if (exporting) return Math.Min(99, (int)(percent * 100));
+            return message.ContainsKey("status") ? 100 : 0;
         }
 
         public virtual Dictionary<string, object> ReadExportMessage()
         {
-            return message;
+            if (exporting) return new Dictionary<string, object> { { "status", "started" } };
+            return new Dictionary<string, object>(message);
         }
 
         public virtual void AddExporter(IExporter exporter)
         {
-            // Calculate the steps for the exporter
+            EnsureNotExporting();
             exporter.CalculateSteps();
-
             exporters.Add(exporter);
-
             totalSteps += exporter.TotalSteps;
         }
 
         public virtual void StartExport(bool useSteps = true)
         {
             Restart();
-
-            if (useSteps == false)
+            if (!useSteps)
             {
                 ExportAll();
+                return;
             }
-            else
+
+            exportWorker = new BackgroundWorker
             {
-                exportWorker = new BackgroundWorker
-                {
-                    // TODO need a way to of locking this.
-
-                    WorkerSupportsCancellation = true,
-                    WorkerReportsProgress = true
-                };
-
-                exportWorker.DoWork += WorkerExportSteps;
-                //            bgw.ProgressChanged += WorkerLoaderProgressChanged;
-                exportWorker.RunWorkerCompleted += WorkerExporterCompleted;
-
-                //            bgw.WorkerReportsProgress = true;
-                exportWorker.RunWorkerAsync();
-
-                exporting = true;
+                WorkerSupportsCancellation = true,
+                WorkerReportsProgress = true
+            };
+            exportWorker.DoWork += WorkerExportSteps;
+            exportWorker.RunWorkerCompleted += WorkerExporterCompleted;
+            exporting = true;
+            try { exportWorker.RunWorkerAsync(); }
+            catch
+            {
+                exporting = false;
+                throw;
             }
         }
 
         protected virtual void WorkerExportSteps(object sender, DoWorkEventArgs e)
         {
-            var total = totalSteps; //some number (this is your variable to change)!!
-
-            for (var i = 0; i <= total; i++) //some number (total)
+            var worker = (BackgroundWorker)sender;
+            for (var i = 0; !completed && i < (long)totalSteps + totalParsers; i++)
             {
-                try
+                if (worker.CancellationPending)
                 {
-                    NextExporter();
+                    e.Cancel = true;
+                    return;
                 }
-                catch (Exception exception)
-                {
-                    Console.WriteLine(exception);
-                    // throw;
-                }
-
+                NextExporter();
                 Thread.Sleep(1);
-                exportWorker.ReportProgress((int) (percent * 100), i);
+                worker.ReportProgress(ReadExportPercent(), i);
             }
+            if (!completed) throw new InvalidOperationException("The export did not finish preparing its files.");
         }
 
         protected virtual void WorkerExporterCompleted(object sender, RunWorkerCompletedEventArgs e)
         {
-            if (locator.GetService(typeof(WorkspaceService).FullName) is WorkspaceService workspaceService)
+            var result = new Dictionary<string, object>();
+            try
             {
-                // Aggregate all Get all the messages
+                if (e?.Error != null) throw e.Error;
+                if (e?.Cancelled == true) throw new OperationCanceledException("The export was cancelled.");
+                if (!(locator?.GetService(typeof(WorkspaceService).FullName) is WorkspaceService workspaceService))
+                    throw new InvalidOperationException("The workspace is unavailable for exporting files.");
+
                 foreach (var exporter in exporters)
                 {
-                    if (exporter.Bytes != null)
-                    {
-                        files.Add(exporter.fileName, exporter.Bytes);
-                    }
-
                     foreach (var response in exporter.Response)
-                    {
-                        var tmpKey = exporter.GetType().Name + "_" + response.Key;
-                        var tmpValue = response.Value;
-
-                        if (message.ContainsKey(tmpKey))
-                            message[tmpKey] = tmpValue;
-                        else
-                            message.Add(tmpKey, tmpValue);
-                    }
+                        result[exporter.GetType().Name + "_" + response.Key] = response.Value;
+                    if (exporter.Response.TryGetValue("error", out var error) && error is string reason && reason.Length > 0)
+                        throw new InvalidOperationException(reason);
+                    if (exporter.Response.TryGetValue("success", out var success) && success is bool ok && !ok &&
+                        exporter.Response.TryGetValue("message", out var detail) && detail is string failure && failure.Length > 0)
+                        throw new InvalidOperationException(failure);
+                    if (exporter.Bytes != null) files.Add(exporter.fileName, exporter.Bytes);
                 }
 
-                workspaceService.SaveExporterFiles(files);
-
-                files.Clear();
+                workspaceService.SaveExporterFilesOrThrow(files);
+                result["status"] = "completed";
+                result["success"] = true;
+                result["message"] = "Export completed.";
             }
-
-            exporting = false;
+            catch (Exception error)
+            {
+                foreach (var exporter in exporters)
+                    result[exporter.GetType().Name + "_success"] = false;
+                result["status"] = "failed";
+                result["success"] = false;
+                result["message"] = error.Message;
+            }
+            finally
+            {
+                files.Clear();
+                message = result;
+                exporting = false;
+            }
         }
-
-        #region Main APIs
 
         public virtual void ExportAll()
         {
-            while (completed == false) NextExporter();
-
-            WorkerExporterCompleted(null, null);
+            EnsureNotExporting();
+            exporting = true;
+            Exception error = null;
+            try
+            {
+                while (!completed) NextExporter();
+            }
+            catch (Exception exception) { error = exception; }
+            WorkerExporterCompleted(null, new RunWorkerCompletedEventArgs(null, error, false));
         }
-
 
         public virtual void NextExporter()
         {
             if (completed) return;
-
             var parser = exporters[currentParserID];
-
             parser.NextStep();
-
             currentStep++;
-
-            if (parser.Completed)
-            {
-                currentParserID++;
-            }
+            if (parser.Completed) currentParserID++;
         }
 
         public virtual void Restart()
         {
+            EnsureNotExporting();
             currentParserID = 0;
             currentStep = 0;
-            message.Clear();
+            message = new Dictionary<string, object>();
         }
 
         public virtual void Clear()
         {
+            EnsureNotExporting();
             exporters.Clear();
             files.Clear();
             totalSteps = 0;
         }
 
-        public virtual void Cancel()
+        private void EnsureNotExporting()
         {
-            currentStep = totalSteps;
+            if (exporting) throw new InvalidOperationException("An export is already in progress.");
         }
 
-        #endregion
+        public virtual void Cancel()
+        {
+            if (exportWorker?.IsBusy == true) exportWorker.CancelAsync();
+        }
     }
 }

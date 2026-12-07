@@ -30,7 +30,7 @@ using PixelVision8.Runner.Exporters;
 
 namespace PixelVision8.Editor
 {
-    public class ZipExporter : AbstractExporter
+    public class ZipExporter : AbstractExporter, IDisposable
     {
         protected List<KeyValuePair<WorkspacePath, WorkspacePath>> SourceFiles;
         protected MemoryStream ZipFs;
@@ -92,8 +92,8 @@ namespace PixelVision8.Editor
                     ZipArchiveEntry archiveEntry = Archive.CreateEntry(destFile.Path.Substring(1), compressionLevel);
                     using (Stream entryStream = archiveEntry.Open())
                     {
-                        var stream = new MemoryStream(FileLoadHelper.ReadAllBytes(srcFile.Path));
-                        stream.CopyTo(entryStream);
+                        var bytes = FileLoadHelper.ReadAllBytes(srcFile.Path);
+                        entryStream.Write(bytes, 0, bytes.Length);
                     }
                 }
 
@@ -115,16 +115,15 @@ namespace PixelVision8.Editor
 
         public void CloseZip()
         {
-            Response.Add("fileSize", ZipFs.Length / 1024);
-            Response["success"] = true;
 
-            // Archive.Finish();
 
             Archive.Dispose();
 
             ZipFs.Seek(0, SeekOrigin.Begin);
 
             Bytes = ZipFs.ToArray();
+            Response["fileSize"] = Bytes.Length / 1024;
+            Response["success"] = true;
 
             // Archive.Close();
             ZipFs.Close();
@@ -139,6 +138,7 @@ namespace PixelVision8.Editor
             base.Dispose();
 
 
+            Archive?.Dispose();
             ZipFs.Dispose();
         }
     }

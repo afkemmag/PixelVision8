@@ -1,4 +1,10 @@
-The `Workspace` is a special sandbox that is automatically created the first time Pixel Vision 8 boots up. It is accessible as part of the Virtual File System allowing you to read and write to it without fear of accidentally accessing other ares of the user's computer. 
+The `Workspace` is a directory created when Pixel Vision 8 boots with workspace creation enabled. Use slash-separated virtual paths such as `/Workspace/My Game/data.json`. Physical mounts reject `.` and `..` components, backslashes, and native special names. Symbolic links and junctions inside a mounted directory are not followed; copy linked assets into the game directory, or open the intended directory itself as a separate disk. A host-selected mount root may itself be a link.
+
+This virtual filesystem boundary is not an OS sandbox. Run C# games only from sources you trust because they execute in the runner process.
+
+ZIP and `.pv8` disks are loaded into memory. Imports default to 4,096 entries, 64 MiB of archive data, 32 MiB per expanded file, and 256 MiB total expanded data. Invalid entry names or data that exceeds these limits are reported as import errors rather than mounting an incomplete disk. If a legitimate disk exceeds a limit, remove unused assets, use a game directory, or configure `WorkspaceService.ArchiveImportLimits` in a custom runner.
+
+Lua `Zip` and `CreateDisk` are asynchronous. A returned `success = true` with `status = "started"` means the request was accepted, not that its `path` exists yet. Poll `IsExporting()` and read `ReadExportMessage()` after it returns `false`. The final `status` is `"completed"` or `"failed"`, and `success` reflects the final write result. Check the final result before opening or publishing the archive.
 
 Here are the paths to the Workspace Folder based on the OS you are running Pixel Vision 8.
 
