@@ -8,11 +8,14 @@ I've tried my best to make compiling, testing, and packaging as easy as possible
 
 > Before you get started, you are going to want to install [.Net 6](https://dotnet.microsoft.com/download/dotnet/6.0), [NodeJS](https://nodejs.org/en/download/), and an IDE like [Visual Studio Code](https://code.visualstudio.com/Download).
 
-1. Install the NodeJS dependencies `> npm install`
-2. Run the default Gulp action `> gulp`
-3. Launch the `.dll` manually `dotnet App/bin/Debug/My\ Game\ 8.dll`
+From the generated project root:
 
-If you want to build executables, you can use the Gulp action `> gulp package`. This will create a new `Releases/Final/` folder, and inside, you'll zip files for Windows, Mac, and Linux.
+```sh
+dotnet build App/MyGame.DesktopRunner.csproj
+dotnet "App/bin/Debug/My Game.dll"
+```
+
+To build the release ZIPs for Windows, macOS, and Linux in `Releases/Final/`, install the Node.js dependencies with `npm install` and run `npx gulp package`. Published assemblies are kept as separate, untrimmed files for runtime C# compilation.
 
 Finally, you can use Visual Studio Code to debug a build by running one of the custom tasks included in the `.vscode` folder.
 

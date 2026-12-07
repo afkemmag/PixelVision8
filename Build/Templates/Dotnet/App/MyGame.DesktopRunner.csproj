@@ -7,9 +7,10 @@
     <UseAppHost>true</UseAppHost>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
 	  <IsPackable>true</IsPackable>
-    <PublishSingleFile>true</PublishSingleFile>
-    <SelfContained>true</SelfContained>
-    <PublishTrimmed>true</PublishTrimmed>
+    <!-- Runtime C# compilation needs untrimmed assemblies with physical paths. -->
+    <PublishSingleFile>false</PublishSingleFile>
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+    <PublishTrimmed>false</PublishTrimmed>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -70,6 +71,7 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="3.6.0" />
     <PackageReference Include="MoonSharp" Version="2.0.0" />
     <PackageReference Include="PixelVision8.MonoVision" Version="0.2.2-alpha" />
+    <PackageReference Include="TextCopy" Version="4.3.0" />
   </ItemGroup>
   
   <!-- Hide extra files -->

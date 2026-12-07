@@ -4,7 +4,7 @@
   "description": "All of the dependencies for the PV8 dotnet game builder and packager.",
   "main": "gulp.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node tests/build-smoke.cjs"
   },
   "author": "Jesse Freeman",
   "license": "MS-PL",

@@ -17,20 +17,24 @@ The platform is incredibly modular and built on a "chip" system that supports sw
 
 I've tried my best to make compiling Pixel Vision 8 from the source as easy as possible. While you can learn more about this in the [docs](https://github.com/PixelVision8/PixelVision8/wiki), here is the quickest way to build PV8 from scratch:
 
-> Before you get started, you are going to want to install [.Net 6](https://dotnet.microsoft.com/download/dotnet/6.0), [NodeJS](https://nodejs.org/en/download/), and an IDE like [Visual Studio Code](https://code.visualstudio.com/Download).
+From the repository root, build all four runners with a [.NET SDK](https://dotnet.microsoft.com/download). The runners still target `net6.0`; launching this framework-dependent build requires the legacy .NET 6 runtime until the runtime migration lands. No Node.js installation is needed for the direct build.
 
-1. Clone the main repo `> git clone https://github.com/PixelVision8/PixelVision8.git`
-2. Install the NodeJS dependencies `> npm install`
-3. Run the default Gulp action `> gulp`
-4. Launch the `.dll` manually `dotnet Projects/PixelVision8/bin/Debug/net5.0/Pixel\ Vision\ 8.dll`
+```sh
+dotnet build PixelVision8.sln
+dotnet "Runners/Desktop/bin/Debug/Pixel Vision 8.dll"
+```
 
-If you want to build Pixel Vision 8 executables, you can use the Gulp action `> gulp package`. This will create a new `Releases/Final/` folder, and inside, you'll zip files for Windows, Mac, and Linux. I call the task via a custom GitHub Action to build and upload the PV8 releases to this repo.
+To use the Gulp packaging or VS Code tasks, install [Node.js](https://nodejs.org/) and run `npm install`. `npx gulp` builds the Desktop runner.
+
+Run `npm test` to build the solution and smoke-test game template generation. This refreshes `Releases/DotnetTemplate` and builds a sample in a temporary directory; it does not launch a game or publish a release.
+
+The `npx gulp package` task stages Windows, macOS, and Linux ZIPs in `Releases/Final/`.
 
 Finally, you can use Visual Studio Code to debug a build by running one of the custom tasks included in the `.vscode` folder.
 
 ## Runners
 
-A runner is a wrapper for Pixel Vision 8's core code which allows it to run on different platforms. When you compile PV8 from the default Gulp action, it creates a `DesktopRunner` that includes all of the "bells and whistles." You may not need that or want to code a PV8 game closer to the metal. You can find the following runners in the `Project` folder.
+A runner is a wrapper for Pixel Vision 8's core code which allows it to run on different platforms. When you compile PV8 from the default Gulp action, it creates a `DesktopRunner` that includes all of the "bells and whistles." You may not need that or want to code a PV8 game closer to the metal. You can find the following runners in the `Runners/` folder.
 
 1. Pixel Vision 8 Runner - Includes the Lua and Roslyn engines plus a virtual file system, bios, and other hooks to edit games.
 2. CSharp Runner - For building pure C# games without the virtual file system, reloading, or boot tools.
