@@ -484,21 +484,40 @@ namespace PixelVision8.Runner
 
         public bool SaveTextToFile(WorkspacePath filePath, string text, bool autoCreate = false)
         {
+            // Encode before touching the destination. GetBytes adds no BOM, so legacy ASCII is unchanged.
+            var bytes = Encoding.UTF8.GetBytes(text);
+            if (TryReplaceTextFile(this, filePath, bytes)) return true;
+
+            // Preserve routing for custom and merged backends that do not support replacement.
             if (Exists(filePath)) Delete(filePath);
 
-            // TODO need to look into how to clear the bytes before writing to it?
-            var file = CreateFile(filePath);
-
-            if (file != null)
+            using (var file = CreateFile(filePath))
             {
-                var bytes = Encoding.ASCII.GetBytes(text);
+                if (file == null) return false;
                 StreamExtensions.Write(file, bytes);
-
-                file.Close();
-
                 return true;
             }
+        }
 
+        private static bool TryReplaceTextFile(IFileSystem fileSystem, WorkspacePath path, byte[] bytes)
+        {
+            if (fileSystem is FileSystemMounter mounter)
+            {
+                var mount = mounter.Get(path);
+                return TryReplaceTextFile(mount.Value, path.RemoveParent(mount.Key), bytes);
+            }
+            if (fileSystem is SubFileSystem subFileSystem)
+                return TryReplaceTextFile(subFileSystem.FileSystem, subFileSystem.Root.AppendPath(path), bytes);
+            if (fileSystem is PhysicalFileSystem physical)
+            {
+                physical.ReplaceFileContents(path, bytes);
+                return true;
+            }
+            if (fileSystem is MemoryFileSystem memory)
+            {
+                memory.ReplaceFileContents(path, bytes);
+                return true;
+            }
             return false;
         }
 
