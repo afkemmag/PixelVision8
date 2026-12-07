@@ -108,10 +108,17 @@ public class DebuggerLifecycleTests
         server.Dispose();
         server.Dispose();
 
-        // Drain anything already sent; the session socket must then close.
+        // Drain anything already sent; the session socket must then close. Windows may
+        // report the close as a connection reset instead of end-of-stream.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(Wait);
-        while (await stream.ReadAsync(buffer, timeout.Token) > 0) { }
+        try
+        {
+            while (await stream.ReadAsync(buffer, timeout.Token) > 0) { }
+        }
+        catch (IOException e) when (e.InnerException is SocketException { SocketErrorCode: SocketError.ConnectionReset })
+        {
+        }
 
         using var listener = new TcpListener(IPAddress.Loopback, port);
         listener.Start();
