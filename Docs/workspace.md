@@ -2,6 +2,8 @@ The `Workspace` is a directory created when Pixel Vision 8 boots with workspace 
 
 This virtual filesystem boundary is not an OS sandbox. Run C# games only from sources you trust because they execute in the runner process.
 
+ZIP and `.pv8` disks are loaded into memory. Imports default to 4,096 entries, 64 MiB of archive data, 32 MiB per expanded file, and 256 MiB total expanded data. Invalid entry names or data that exceeds these limits are reported as import errors rather than mounting an incomplete disk. If a legitimate disk exceeds a limit, remove unused assets, use a game directory, or configure `WorkspaceService.ArchiveImportLimits` in a custom runner.
+
 Here are the paths to the Workspace Folder based on the OS you are running Pixel Vision 8.
 
 | Version | Path                                           |

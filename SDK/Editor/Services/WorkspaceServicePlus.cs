@@ -180,7 +180,7 @@ namespace PixelVision8.Editor
                 entityName = Path.GetFileNameWithoutExtension(path);
 
             if (path.EndsWith(".pv8") || path.EndsWith(".zip"))
-                disk = ZipFileSystem.Open(path);
+                disk = ZipFileSystem.Open(path, ArchiveImportLimits);
             else
                 disk = new PhysicalFileSystem(path);
 

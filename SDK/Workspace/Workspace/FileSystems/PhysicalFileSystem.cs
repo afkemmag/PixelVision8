@@ -169,13 +169,14 @@ namespace PixelVision8.Workspace
             catch (DirectoryNotFoundException) { return false; }
         }
 
-        internal static bool IsSafeSegment(string name)
+        internal static bool IsSafeSegment(string name, bool portable = false)
         {
             if (string.IsNullOrEmpty(name) || name == "." || name == ".." ||
                 name.IndexOfAny(InvalidFileNameChars) >= 0 || name.Contains("/") || name.Contains("\\"))
                 return false;
-            if (!IsWindows) return true;
+            if (!IsWindows && !portable) return true;
 
+            if (name.Any(c => c < ' ' || "<>:\"|?*".IndexOf(c) >= 0)) return false;
             if (name.EndsWith(" ", StringComparison.Ordinal) || name.EndsWith(".", StringComparison.Ordinal)) return false;
             var stem = name.Split('.')[0].TrimEnd(' ').ToUpperInvariant();
             if (stem == "CON" || stem == "PRN" || stem == "AUX" || stem == "NUL" ||

@@ -31,6 +31,7 @@ namespace PixelVision8.Runner
     public class WorkspaceService : FileSystemMounter, IService
     {
         public List<string> archiveExtensions;
+        public ZipImportLimits ArchiveImportLimits { get; set; } = ZipImportLimits.Default;
         protected IFileSystem currentDisk;
 
         public List<string> fileExtensions = new List<string>
@@ -311,12 +312,12 @@ namespace PixelVision8.Runner
                 {
                     // TODO need to figure out how to do this from a disk now without the currentDisk drive?
                     if (archiveExtensions.IndexOf(filePath.Path.Split('.').Last()) > -1)
-                        using (var stream = OpenFile(filePath, FileAccess.ReadWrite))
+                        using (var stream = OpenFile(filePath, FileAccess.Read))
                         {
                             if (stream is FileStream)
-                                currentDisk = ZipFileSystem.Open((FileStream) stream);
+                                currentDisk = ZipFileSystem.Open((FileStream) stream, ArchiveImportLimits);
                             else
-                                currentDisk = ZipFileSystem.Open(stream, path);
+                                currentDisk = ZipFileSystem.Open(stream, path, ArchiveImportLimits);
 
                             stream.Close();
                         }
