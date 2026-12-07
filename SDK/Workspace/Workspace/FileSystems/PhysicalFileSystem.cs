@@ -31,17 +31,16 @@ namespace PixelVision8.Workspace
 {
     public class PhysicalFileSystem : IFileSystem
     {
+        private static readonly bool IsWindows = Path.DirectorySeparatorChar == '\\';
+        private static readonly char[] InvalidFileNameChars = Path.GetInvalidFileNameChars();
+        private static readonly StringComparison PathComparison = IsWindows
+            ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
         public ICollection<WorkspacePath> GetEntities(WorkspacePath path)
         {
             var physicalPath = GetPhysicalPath(path);
-            var directories = Directory.GetDirectories(physicalPath);
-            var files = Directory.GetFiles(physicalPath);
-            var virtualDirectories =
-                directories.Select(p => GetVirtualDirectoryPath(p));
-            var virtualFiles =
-                files.Select(p => GetVirtualFilePath(p));
-            return new EnumerableCollection<WorkspacePath>(virtualDirectories.Concat(virtualFiles),
-                directories.Length + files.Length);
+            return Directory.EnumerateDirectories(physicalPath).Where(IsVisible).Select(GetVirtualDirectoryPath)
+                .Concat(Directory.EnumerateFiles(physicalPath).Where(IsVisible).Select(GetVirtualFilePath)).ToArray();
         }
 
         public bool Exists(WorkspacePath path)
@@ -106,6 +105,7 @@ namespace PixelVision8.Workspace
 
         public void Delete(WorkspacePath path)
         {
+            if (path.IsRoot) throw new ArgumentException("The mount root cannot be deleted.", nameof(path));
             if (path.IsFile)
                 File.Delete(GetPhysicalPath(path));
             else
@@ -122,7 +122,7 @@ namespace PixelVision8.Workspace
 
         public PhysicalFileSystem(string physicalRoot)
         {
-            if (!Path.IsPathRooted(physicalRoot)) physicalRoot = Path.GetFullPath(physicalRoot);
+            physicalRoot = Path.GetFullPath(physicalRoot);
 
             if (physicalRoot[physicalRoot.Length - 1] != Path.DirectorySeparatorChar)
                 physicalRoot = physicalRoot + Path.DirectorySeparatorChar;
@@ -132,23 +132,78 @@ namespace PixelVision8.Workspace
 
         public string GetPhysicalPath(WorkspacePath path)
         {
-            return Path.Combine(PhysicalRoot,
-                path.ToString().Remove(0, 1).Replace(WorkspacePath.DirectorySeparator, Path.DirectorySeparatorChar));
+            if (path.IsRoot) return PhysicalRoot;
+
+            var relative = path.Path.Substring(1);
+            var segments = (path.IsDirectory ? relative.Substring(0, relative.Length - 1) : relative)
+                .Split(WorkspacePath.DirectorySeparator);
+            if (segments.Any(segment => !IsSafeSegment(segment)))
+                throw new ArgumentException("The workspace path contains an invalid name.", nameof(path));
+
+            var resolved = Path.GetFullPath(Path.Combine(PhysicalRoot,
+                relative.Replace(WorkspacePath.DirectorySeparator, Path.DirectorySeparatorChar)));
+            if (!resolved.StartsWith(PhysicalRoot, PathComparison))
+                throw new ArgumentException("The workspace path is outside the mount root.", nameof(path));
+
+            // The root is selected by the host; project files must not redirect walks beneath it.
+            var current = PhysicalRoot;
+            foreach (var segment in segments)
+            {
+                current = Path.Combine(current, segment);
+                try
+                {
+                    if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                        throw new UnauthorizedAccessException("Links inside a workspace mount are not supported.");
+                }
+                catch (FileNotFoundException) { break; }
+                catch (DirectoryNotFoundException) { break; }
+            }
+            return resolved;
+        }
+
+        private static bool IsVisible(string path)
+        {
+            if (!IsSafeSegment(Path.GetFileName(path))) return false;
+            try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0; }
+            catch (FileNotFoundException) { return false; }
+            catch (DirectoryNotFoundException) { return false; }
+        }
+
+        internal static bool IsSafeSegment(string name, bool portable = false)
+        {
+            if (string.IsNullOrEmpty(name) || name == "." || name == ".." ||
+                name.IndexOfAny(InvalidFileNameChars) >= 0 || name.Contains("/") || name.Contains("\\"))
+                return false;
+            if (!IsWindows && !portable) return true;
+
+            if (name.Any(c => c < ' ' || "<>:\"|?*".IndexOf(c) >= 0)) return false;
+            if (name.EndsWith(" ", StringComparison.Ordinal) || name.EndsWith(".", StringComparison.Ordinal)) return false;
+            var stem = name.Split('.')[0].TrimEnd(' ').ToUpperInvariant();
+            if (stem == "CON" || stem == "PRN" || stem == "AUX" || stem == "NUL" ||
+                stem == "CONIN$" || stem == "CONOUT$") return false;
+            return !(stem.Length == 4 && "123456789¹²³".IndexOf(stem[3]) >= 0 &&
+                (stem.StartsWith("COM", StringComparison.Ordinal) || stem.StartsWith("LPT", StringComparison.Ordinal)));
         }
 
         public WorkspacePath GetVirtualFilePath(string physicalPath)
         {
-            if (!physicalPath.StartsWith(PhysicalRoot, StringComparison.InvariantCultureIgnoreCase))
+            physicalPath = Path.GetFullPath(physicalPath);
+            if (!physicalPath.StartsWith(PhysicalRoot, PathComparison) || physicalPath.Length == PhysicalRoot.Length)
                 throw new ArgumentException("The specified path is not member of the PhysicalRoot.", "physicalPath");
 
             var virtualPath = WorkspacePath.DirectorySeparator + physicalPath.Remove(0, PhysicalRoot.Length)
                 .Replace(Path.DirectorySeparatorChar, WorkspacePath.DirectorySeparator);
-            return WorkspacePath.Parse(virtualPath);
+            var path = WorkspacePath.Parse(virtualPath);
+            GetPhysicalPath(path);
+            return path;
         }
 
         public WorkspacePath GetVirtualDirectoryPath(string physicalPath)
         {
-            if (!physicalPath.StartsWith(PhysicalRoot, StringComparison.InvariantCultureIgnoreCase))
+            physicalPath = Path.GetFullPath(physicalPath);
+            if (!physicalPath.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal))
+                physicalPath += Path.DirectorySeparatorChar;
+            if (!physicalPath.StartsWith(PhysicalRoot, PathComparison))
                 throw new ArgumentException("The specified path is not member of the PhysicalRoot.", "physicalPath");
 
             var virtualPath = WorkspacePath.DirectorySeparator + physicalPath.Remove(0, PhysicalRoot.Length)
@@ -156,7 +211,9 @@ namespace PixelVision8.Workspace
             if (virtualPath[virtualPath.Length - 1] != WorkspacePath.DirectorySeparator)
                 virtualPath += WorkspacePath.DirectorySeparator;
 
-            return WorkspacePath.Parse(virtualPath);
+            var path = WorkspacePath.Parse(virtualPath);
+            GetPhysicalPath(path);
+            return path;
         }
 
         #endregion

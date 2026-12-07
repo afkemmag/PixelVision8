@@ -31,6 +31,7 @@ namespace PixelVision8.Runner
     public class WorkspaceService : FileSystemMounter, IService
     {
         public List<string> archiveExtensions;
+        public ZipImportLimits ArchiveImportLimits { get; set; } = ZipImportLimits.Default;
         protected IFileSystem currentDisk;
 
         public List<string> fileExtensions = new List<string>
@@ -120,139 +121,65 @@ namespace PixelVision8.Runner
 
         public void SaveExporterFiles(Dictionary<string, byte[]> files)
         {
-            // TODO the dictionary string should be converted into a Workspace path
-
-            // Save all the files to the disk
             foreach (var file in files)
-                try
+                try { PersistExporterFile(file.Key, file.Value); }
+                catch (Exception e) { Console.WriteLine(e); }
+        }
+
+        internal void SaveExporterFilesOrThrow(Dictionary<string, byte[]> files)
+        {
+            foreach (var file in files) PersistExporterFile(file.Key, file.Value);
+        }
+
+        private void PersistExporterFile(string name, byte[] bytes)
+        {
+            var path = WorkspacePath.Parse(name);
+            if (!path.IsFile) throw new ArgumentException("The export destination must be a file.", nameof(name));
+            if (!Exists(path.ParentPath)) this.CreateDirectoryRecursive(path.ParentPath);
+            var exists = Exists(path);
+            if (bytes == null && exists) return;
+            if (TryReplaceFile(this, path, bytes ?? Array.Empty<byte>())) return;
+
+            // Custom backends retain their existing open/create behavior.
+            using (var stream = exists ? OpenFile(path, FileAccess.ReadWrite) : CreateFile(path))
+            {
+                if (stream == null) throw new IOException("The export destination could not be opened.");
+                if (bytes != null)
                 {
-                    // Anything that is not in the "/Workspace/" root is routed to save into the tmp directory
-                    var path = WorkspacePath.Parse(file.Key);
-
-                    //                    Console.WriteLine("Save Exported file " + file.Key + " to " + path);
-
-                    Stream stream;
-
-
-                    if (Exists(path))
-                    {
-                        stream = OpenFile(path, FileAccess.ReadWrite);
-                    }
-                    else
-                    {
-                        // Make sure we have the correct directory structure
-                        if (path.IsFile)
-                        {
-                            // Get the parent path
-                            var parent = path.ParentPath;
-
-                            if (!Exists(parent)) this.CreateDirectoryRecursive(parent);
-                        }
-
-                        // Create a new file
-                        // Create a new file
-                        stream = CreateFile(path);
-                    }
-
-                    // TODO need to write to the file
-                    if (file.Value != null)
-                    {
-                        // Clear the file contents before writing to it
-                        stream.SetLength(0);
-
-                        // Write the byte data to it
-                        StreamExtensions.Write(stream, file.Value);
-
-                        stream.Close();
-                        // TODO make sure we dispose of the stream?
-                        stream.Dispose();
-                    }
+                    stream.SetLength(0);
+                    StreamExtensions.Write(stream, bytes);
                 }
-
-                catch (Exception e)
-                {
-                    Console.WriteLine(e);
-                }
+            }
         }
 
         internal string GetPhysicalPath(WorkspacePath filePath)
         {
-            string path = filePath.Path;
-
-            var segments = filePath.GetDirectorySegments();
-
-            if (segments[0] == "Game")
+            // Use the same mount and alias routing as file IO. A virtual-only file (for example
+            // inside a .pv8 archive) keeps its virtual name for debugger source identification.
+            IFileSystem fileSystem = this;
+            var relativePath = filePath;
+            for (var depth = 0; fileSystem != null && depth < 64; depth++)
             {
-                return GetPhysicalPath(((SubFileSystem) currentDisk).Root.AppendFile(filePath.EntityName));
-            }
-            else if (segments[0] == "Disks")
-            {
-                var diskRoot = WorkspacePath.Root.AppendDirectory("Disks").AppendDirectory(segments[1]);
-
-                foreach (var keyValuePair in Mounts)
+                if (fileSystem is PhysicalFileSystem physical)
+                    return physical.GetPhysicalPath(relativePath);
+                if (fileSystem is SubFileSystem alias)
                 {
-                    if (keyValuePair.Key == diskRoot)
-                    {
-                        if (keyValuePair.Value is PhysicalFileSystem mount)
-                        {
-                            var realPath = mount.PhysicalRoot;
-
-                            for (int i = 2; i < segments.Length; i++)
-                            {
-                                realPath = Path.Combine(realPath, segments[i]);
-                            }
-
-                            realPath = Path.Combine(realPath, filePath.EntityName);
-
-                            return realPath;
-                        }
-                    }
+                    relativePath = alias.Root.AppendPath(relativePath);
+                    fileSystem = alias.FileSystem;
                 }
-
-                // TODO need to find the mount point
-            }
-            else if (segments[0] == "Workspace")
-            {
-                var userRoot = WorkspacePath.Root.AppendDirectory("User");
-                // string userSystemPath;
-                foreach (var keyValuePair in Mounts)
+                else if (fileSystem is FileSystemMounter mounter)
                 {
-                    if (keyValuePair.Key == userRoot)
-                    {
-                        if (keyValuePair.Value is PhysicalFileSystem mount)
-                        {
-                            path = mount
-                                .PhysicalRoot; //Path.Combine(mount.PhysicalRoot, segments[1], filePath.EntityName);
-                            break;
-                        }
-                    }
+                    var mount = mounter.Mounts.FirstOrDefault(pair => pair.Key == relativePath || pair.Key.IsParentOf(relativePath));
+                    if (mount.Value == null) break;
+                    relativePath = relativePath.RemoveParent(mount.Key);
+                    fileSystem = mount.Value;
                 }
-
-                foreach (var segment in segments)
-                {
-                    path = Path.Combine(path, segment);
-                }
-
-                path = Path.Combine(path, filePath.EntityName);
+                else if (fileSystem is MergedFileSystem merged)
+                    fileSystem = merged.GetFirst(relativePath);
+                else
+                    break;
             }
-            else if (segments[0] == "PixelVisionOS")
-            {
-                // Look through all of the share libraries to find the correct path
-                foreach (var sharedLibDirectory in SharedLibDirectories())
-                {
-                    if (Exists(sharedLibDirectory.AppendFile(filePath.EntityName)))
-                    {
-                        path = sharedLibDirectory.AppendFile(filePath.EntityName).Path;
-                        // TODO still need to find the correct system path to any of the shared lib folders
-                        if (path.StartsWith("/Disks/"))
-                        {
-                            path = GetPhysicalPath(sharedLibDirectory.AppendFile(filePath.EntityName));
-                        }
-                    }
-                }
-            }
-
-            return path;
+            return filePath.Path;
         }
 
         public string[] SplitFileName(WorkspacePath filePath)
@@ -361,12 +288,12 @@ namespace PixelVision8.Runner
                 {
                     // TODO need to figure out how to do this from a disk now without the currentDisk drive?
                     if (archiveExtensions.IndexOf(filePath.Path.Split('.').Last()) > -1)
-                        using (var stream = OpenFile(filePath, FileAccess.ReadWrite))
+                        using (var stream = OpenFile(filePath, FileAccess.Read))
                         {
                             if (stream is FileStream)
-                                currentDisk = ZipFileSystem.Open((FileStream) stream);
+                                currentDisk = ZipFileSystem.Open((FileStream) stream, ArchiveImportLimits);
                             else
-                                currentDisk = ZipFileSystem.Open(stream, path);
+                                currentDisk = ZipFileSystem.Open(stream, path, ArchiveImportLimits);
 
                             stream.Close();
                         }
@@ -486,7 +413,7 @@ namespace PixelVision8.Runner
         {
             // Encode before touching the destination. GetBytes adds no BOM, so legacy ASCII is unchanged.
             var bytes = Encoding.UTF8.GetBytes(text);
-            if (TryReplaceTextFile(this, filePath, bytes)) return true;
+            if (TryReplaceFile(this, filePath, bytes)) return true;
 
             // Preserve routing for custom and merged backends that do not support replacement.
             if (Exists(filePath)) Delete(filePath);
@@ -499,15 +426,15 @@ namespace PixelVision8.Runner
             }
         }
 
-        private static bool TryReplaceTextFile(IFileSystem fileSystem, WorkspacePath path, byte[] bytes)
+        private static bool TryReplaceFile(IFileSystem fileSystem, WorkspacePath path, byte[] bytes)
         {
             if (fileSystem is FileSystemMounter mounter)
             {
                 var mount = mounter.Get(path);
-                return TryReplaceTextFile(mount.Value, path.RemoveParent(mount.Key), bytes);
+                return TryReplaceFile(mount.Value, path.RemoveParent(mount.Key), bytes);
             }
             if (fileSystem is SubFileSystem subFileSystem)
-                return TryReplaceTextFile(subFileSystem.FileSystem, subFileSystem.Root.AppendPath(path), bytes);
+                return TryReplaceFile(subFileSystem.FileSystem, subFileSystem.Root.AppendPath(path), bytes);
             if (fileSystem is PhysicalFileSystem physical)
             {
                 physical.ReplaceFileContents(path, bytes);
@@ -515,7 +442,7 @@ namespace PixelVision8.Runner
             }
             if (fileSystem is MemoryFileSystem memory)
             {
-                memory.ReplaceFileContents(path, bytes);
+                memory.ReplaceFileContents(path, (byte[]) bytes.Clone());
                 return true;
             }
             return false;

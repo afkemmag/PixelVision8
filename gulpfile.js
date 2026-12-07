@@ -4,7 +4,7 @@ const fs = require('fs');
 requireDir('./Build/Tasks/', { recurse: true });
 
 var xpath = require('xpath')
-  , dom = require('xmldom').DOMParser
+  , dom = require('@xmldom/xmldom').DOMParser
 
 process.env.RELEASE = "./Releases/"
 
@@ -15,7 +15,7 @@ process.env.STAGING = process.env.RELEASE  + "Source/"
 process.env.FINAL = process.env.RELEASE  + "Final/"
 
 var xml = fs.readFileSync(process.env.PROJECT, "utf8");
-var xmlDoc = new dom().parseFromString(xml)
+var xmlDoc = new dom().parseFromString(xml, 'application/xml')
 
 process.env.APP_NAME = xpath.select("string(//AssemblyName)", xmlDoc);
 process.env.NAME_SPACE = xpath.select("string(//RootNamespace)", xmlDoc)

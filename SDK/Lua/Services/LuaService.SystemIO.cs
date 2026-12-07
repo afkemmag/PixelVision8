@@ -116,28 +116,35 @@ namespace PixelVision8.Runner
 
             dest = workspace.UniqueFilePath(dest.AppendDirectory("Build")).AppendPath(name);
             
-            var zipExporter = new ZipExporter(dest.Path, fileLoader, files, maxFileSize);
+            var response = new Dictionary<string, object> { { "success", false }, { "status", "failed" } };
 
             if (((DesktopRunner) runner).ExportService is GameDataExportService exportService)
             {
+                if (exportService.IsExporting())
+                {
+                    response["message"] = "An export is already in progress.";
+                    return response;
+                }
+
+                var zipExporter = new ZipExporter(dest.Path, fileLoader, files, maxFileSize);
                 exportService.Clear();
 
                 exportService.AddExporter(zipExporter);
 
                 exportService.StartExport();
 
-                // Update the response
-                zipExporter.Response["success"] = true;
-                zipExporter.Response["message"] = "A new build was created in " + dest + ".";
-                zipExporter.Response["path"] = dest.Path;
+                // Preserve the legacy success-as-accepted flag, not a claim that the file exists.
+                response["success"] = true;
+                response["status"] = "started";
+                response["message"] = "Export started. Check ReadExportMessage for completion.";
+                response["path"] = dest.Path;
             }
             else
             {
-                zipExporter.Response["success"] = false;
-                zipExporter.Response["message"] = "Couldn't find the service to save a disk.";
+                response["message"] = "Couldn't find the service to save a disk.";
             }
 
-            return zipExporter.Response;
+            return response;
         }
 
         public Dictionary<string, object> Zip(string name, Dictionary<WorkspacePath, WorkspacePath> files,

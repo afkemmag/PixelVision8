@@ -17,5 +17,7 @@
           Link="Fixtures/EmptyGame.pv8" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Build/Templates/EmptyDisk/code.cs;../../Build/Templates/EmptyDisk/data.json"
           Link="Fixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Effects/*.fx;../../Content/Effects/*.mgfxo"
+          Link="Fixtures/Effects/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

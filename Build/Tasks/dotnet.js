@@ -1,12 +1,12 @@
 // Creates a dotnet template project
 
 const gulp = require('gulp');
-const del = require('del');
+const { rm } = require('node:fs/promises');
 const dest = './Releases/DotnetTemplate';
 
 // Delete the old project
 gulp.task('dotnet-clean', function () {
-    return del(dest);
+    return rm(dest, { recursive: true, force: true });
   })
 
 gulp.task('dotnet-template-config', function() {
@@ -22,13 +22,13 @@ gulp.task('dotnet-tasks', function() {
 );
 
 gulp.task('dotnet-copy-contents', function() {
-    return gulp.src(["Content/**/*","!Content/*.json"])
+    return gulp.src(["Content/**/*","!Content/*.json"], { encoding: false })
         .pipe(gulp.dest(`${dest}/App/Content`));
     }
 );
 
 gulp.task('dotnet-copy-game', function() {
-    return gulp.src("./Build/Templates/EmptyDisk/**/*")
+    return gulp.src("./Build/Templates/EmptyDisk/**/*", { encoding: false })
         .pipe(gulp.dest(`${dest}/Game`));
     }
 );
@@ -40,7 +40,10 @@ gulp.task('dotnet-copy-program', function() {
 );
 
 gulp.task('dotnet-copy-files', function() {
-    return gulp.src(['./Build/Templates/Dotnet/**/*', '!./Build/Templates/Dotnet/App/{bin,obj}/**', '.gitignore', 'gulpfile.js', 'LICENSE.txt'])
+    return gulp.src([
+        './Build/Templates/Dotnet/**/*', '!./Build/Templates/Dotnet/App/{bin,obj}/**',
+        '!./Build/Templates/Dotnet/node_modules/**', '.gitignore', 'gulpfile.js', 'LICENSE.txt'
+    ], { encoding: false })
         .pipe(gulp.dest(dest));
     }
 );
@@ -55,7 +58,7 @@ gulp.task('dotnet-build-files', function() {
 );
 
 gulp.task('dotnet-copy-dlls', function() {
-    return gulp.src('./Runners/Desktop/bin/Debug/Pixel Vision 8.dll')
+    return gulp.src('./Runners/Desktop/bin/Debug/Pixel Vision 8.dll', { encoding: false })
         .pipe(gulp.dest(`${dest}/App/Libs`));
     }
 );

@@ -15,7 +15,7 @@ dotnet build App/MyGame.DesktopRunner.csproj
 dotnet "App/bin/Debug/My Game.dll"
 ```
 
-To build the release ZIPs for Windows, macOS, and Linux in `Releases/Final/`, install the Node.js dependencies with `npm install` and run `npx gulp package`. Published assemblies are kept as separate, untrimmed files for runtime C# compilation.
+To build the release ZIPs for Windows, macOS, and Linux in `Releases/Final/`, use Node.js 24 LTS, install the locked dependencies with `npm ci`, and run `npx gulp package`. Published assemblies are kept as separate, untrimmed files for runtime C# compilation.
 
 Finally, you can use Visual Studio Code to debug a build by running one of the custom tasks included in the `.vscode` folder.
 
