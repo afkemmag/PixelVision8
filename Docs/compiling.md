@@ -95,7 +95,7 @@ dotnet build Runners/Desktop/PixelVision8.DesktopRunner.csproj
 dotnet "Runners/Desktop/bin/Debug/Pixel Vision 8.dll"
 ```
 
-The framework-dependent build currently requires the .NET 6 runtime to launch. For VS Code, use the **Desktop Runner** launch configuration after installing the Node.js dependencies.
+Use the .NET 10 LTS SDK selected by the repository's `global.json`. The framework-dependent build uses the .NET 10 runtime included in the SDK. For VS Code, use the **Desktop Runner** launch configuration after installing the Node.js dependencies.
 
 ![pv8_build_from_script](images/pv8_build_from_script.png)
 

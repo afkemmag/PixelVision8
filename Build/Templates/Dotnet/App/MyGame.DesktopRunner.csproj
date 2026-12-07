@@ -3,7 +3,7 @@
   <PropertyGroup>
     <DefineConstants>OPENGL;OPENAL;XNADESIGNPROVIDED;LINUX;DESKTOPGL;SUPPORTS_EFX;NETSTANDARD;STBSHARP_INTERNAL</DefineConstants>
     <OutputType>winexe</OutputType>
-    <TargetFramework>net6.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <UseAppHost>true</UseAppHost>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
 	  <IsPackable>true</IsPackable>
@@ -68,10 +68,10 @@
 
   <!-- Nuget Projects -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="3.6.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
     <PackageReference Include="MoonSharp" Version="2.0.0" />
     <PackageReference Include="PixelVision8.MonoVision" Version="0.2.2-alpha" />
-    <PackageReference Include="TextCopy" Version="4.3.0" />
+    <PackageReference Include="TextCopy" Version="6.2.1" />
   </ItemGroup>
   
   <!-- Hide extra files -->
