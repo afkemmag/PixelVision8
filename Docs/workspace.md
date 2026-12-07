@@ -4,6 +4,8 @@ This virtual filesystem boundary is not an OS sandbox. Run C# games only from so
 
 ZIP and `.pv8` disks are loaded into memory. Imports default to 4,096 entries, 64 MiB of archive data, 32 MiB per expanded file, and 256 MiB total expanded data. Invalid entry names or data that exceeds these limits are reported as import errors rather than mounting an incomplete disk. If a legitimate disk exceeds a limit, remove unused assets, use a game directory, or configure `WorkspaceService.ArchiveImportLimits` in a custom runner.
 
+Lua `Zip` and `CreateDisk` are asynchronous. A returned `success = true` with `status = "started"` means the request was accepted, not that its `path` exists yet. Poll `IsExporting()` and read `ReadExportMessage()` after it returns `false`. The final `status` is `"completed"` or `"failed"`, and `success` reflects the final write result. Check the final result before opening or publishing the archive.
+
 Here are the paths to the Workspace Folder based on the OS you are running Pixel Vision 8.
 
 | Version | Path                                           |
