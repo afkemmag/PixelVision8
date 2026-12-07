@@ -278,12 +278,27 @@ namespace PixelVision8.Runner
             if ( DisplayTarget.HasShader() == false)
             {
                 // Configure CRT shader
+                const string defaultShaderPath = "/App/Effects/crt-lottes-mg.ogl.mgfxo";
                 var shaderPath = WorkspacePath.Parse(bios.ReadBiosData(CRTSettings.CRTEffectPath.ToString(),
-                    "/App/Effects/crt-lottes-mg.ogl.mgfxo"));
+                    defaultShaderPath));
 
-                if (workspaceService.Exists(shaderPath))
-                     DisplayTarget.ShaderPath =
-                        workspaceService.OpenFile(shaderPath, FileAccess.Read);
+                try
+                {
+                    if (workspaceService.Exists(shaderPath))
+                        DisplayTarget.ShaderPath =
+                            workspaceService.OpenFile(shaderPath, FileAccess.Read);
+                }
+                catch (Exception e) when (shaderPath.Path != defaultShaderPath)
+                {
+                    // Custom effects compiled for the old MonoVision fork (MGFX v9) are rejected by
+                    // MonoGame 3.8.6 (MGFX v11). Fall back to the bundled effect instead of crashing.
+                    Console.WriteLine("Unable to load CRT effect '" + shaderPath + "': " + e.Message +
+                                      " Falling back to " + defaultShaderPath + ".");
+
+                    var fallbackPath = WorkspacePath.Parse(defaultShaderPath);
+                    if (workspaceService.Exists(fallbackPath))
+                        DisplayTarget.ShaderPath = workspaceService.OpenFile(fallbackPath, FileAccess.Read);
+                }
             }
 
             
@@ -887,8 +902,13 @@ namespace PixelVision8.Runner
             // We only activate this if there is not bios setting to disable it
             if (bios.ReadBiosData("FileDiskMounting", "True", true) != "False")
             {
-                // Setup Drag and drop support
-                Window.FileDropped += (o, e) => OnFileDropped(o, e);
+                // Setup Drag and drop support. MonoGame batches a drop into one event, MonoVision
+                // raised one event per file, so forward each path individually.
+                Window.FileDrop += (o, e) =>
+                {
+                    foreach (var file in e.Files)
+                        OnFileDropped(o, file);
+                };
                 // Window.FileDropped += (o, e) => OnFileDropped(o, e);
 
                 // Disable auto run when loading up the default disks
@@ -1481,7 +1501,7 @@ namespace PixelVision8.Runner
                 ExportService.ExportGame(path, engine, fileFlags, useSteps);
         }
 
-        protected override void OnExiting(object sender, EventArgs args)
+        protected override void OnExiting(object sender, ExitingEventArgs args)
         {
             ShutdownSystem();
 
@@ -1578,7 +1598,7 @@ namespace PixelVision8.Runner
                 MetadataReference.CreateFromFile(Assembly.Load("System.Private.CoreLib").Location),
                 MetadataReference.CreateFromFile(Assembly.Load("System.Console").Location),
                 MetadataReference.CreateFromFile(Assembly.Load("Microsoft.CSharp").Location),
-                MetadataReference.CreateFromFile(Assembly.Load("PixelVision8.MonoVision").Location),
+                MetadataReference.CreateFromFile(typeof(Microsoft.Xna.Framework.Game).Assembly.Location),
                 MetadataReference.CreateFromFile(Assembly.Load("Pixel Vision 8").Location),
                 MetadataReference.CreateFromFile(Assembly.Load("netstandard").Location), //Required due to a .NET Standard 2.0 dependency somewhere.
                 MetadataReference.CreateFromFile(Assembly.Load("System.Collections").Location), //required for Linq

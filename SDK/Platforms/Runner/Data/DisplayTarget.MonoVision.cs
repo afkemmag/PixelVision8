@@ -185,11 +185,18 @@ namespace PixelVision8.Runner
                 ConfigureDisplay();
             
             _renderTexture.SetData(pixels);
-            _spriteBatch.Begin();
-            _crtShader.CurrentTechnique.Passes[0].Apply();
+
+            // MonoVision (the stripped MonoGame fork this runner used before) drew with raw GL
+            // defaults: no blending, no culling, no depth test and point sampling on slot 0. Pin the
+            // same states explicitly and hand the CRT effect to SpriteBatch so stock MonoGame keeps
+            // the sprite vertex shader and runs the CRT pixel shader for the draw.
+            _crtShader.Parameters["colorPallete"]?.SetValue(_colorPalette);
             _graphicManager.GraphicsDevice.Textures[1] = _colorPalette;
             _graphicManager.GraphicsDevice.SamplerStates[1] = SamplerState.PointClamp;
-            _spriteBatch.Draw(_renderTexture, _offset, _renderRect, Color.White, Vector2.Zero, Scale);
+            _spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Opaque, SamplerState.PointClamp,
+                DepthStencilState.None, RasterizerState.CullNone, _crtShader);
+            _spriteBatch.Draw(_renderTexture, _offset, _renderRect, Color.White, 0f, Vector2.Zero, Scale,
+                SpriteEffects.None, 0f);
             _spriteBatch.End();
             
         }

@@ -4,13 +4,24 @@ using System.Text;
 namespace PixelVision8.CompatibilityTests;
 
 /// <summary>
-///     Minimal CPU-only reader for MonoGame's compiled effect format (MGFX v9, as read by
-///     Microsoft.Xna.Framework.Graphics.Effect.ReadEffect). It never touches a GraphicsDevice; it
-///     only walks the binary so tests can pin the parameter/sampler/technique layout the runner
-///     depends on. Every read is little-endian, matching BinaryReader on all supported platforms.
+///     Minimal CPU-only reader for MonoGame's compiled effect format, mirroring
+///     Microsoft.Xna.Framework.Graphics.Effect.ReadEffect and the Shader(GraphicsDevice, int, BinaryReader)
+///     constructor. It never touches a GraphicsDevice; it only walks the binary so tests can pin the
+///     parameter/sampler/technique layout the runner depends on. Every read is little-endian, matching
+///     BinaryReader on all supported platforms.
+///     <list type="bullet">
+///         <item>MGFX v11 (MonoGame 3.8.6, current): 32-bit counts and shader indices, per-shader source file
+///         and entry point strings, and the "MGFX" signature repeated as a 4-byte tail.</item>
+///         <item>MGFX v9 (MonoGame 3.8.0 / MonoVision fork, previous): byte counts and shader indices (255 = none),
+///         7-bit encoded parameter counts, no shader names and no tail. Kept so the old binaries in git history
+///         can still be decoded and compared with the regenerated ones.</item>
+///     </list>
+///     Any other version is rejected: a new format must be read from the MonoGame source before it is trusted.
 /// </summary>
 internal sealed class MgfxEffect
 {
+    public static readonly int[] SupportedVersions = { 9, 11 };
+
     public required int Version { get; init; }
     public required int Profile { get; init; }
     public required int EffectKey { get; init; }
@@ -31,28 +42,40 @@ internal sealed class MgfxEffect
             throw new InvalidDataException($"Not an MGFX effect (signature '{signature}').");
 
         var version = (int)reader.ReadByte();
+        if (!SupportedVersions.Contains(version))
+            throw new InvalidDataException(
+                $"MGFX v{version} is not understood by this reader (supports {string.Join(", ", SupportedVersions)}).");
+        var legacy = version < 10;
         var profile = (int)reader.ReadByte();
         var effectKey = reader.ReadInt32();
 
+        // v9 stored counts and indices as single bytes; v10+ stores them as Int32.
+        int Count() => legacy ? reader.ReadByte() : reader.ReadInt32();
+        int ShaderIndex() => legacy ? reader.ReadByte() : reader.ReadInt32();
+
         var buffers = new List<MgfxConstantBuffer>();
-        var bufferCount = reader.ReadByte();
+        var bufferCount = Count();
         for (var c = 0; c < bufferCount; c++)
         {
             var name = reader.ReadString();
             var size = reader.ReadInt16();
-            var parameterCount = reader.ReadByte();
+            var parameterCount = Count();
             var members = new List<(int Parameter, int Offset)>();
             for (var i = 0; i < parameterCount; i++)
-                members.Add((reader.ReadByte(), reader.ReadUInt16()));
+                members.Add((Count(), reader.ReadUInt16()));
             buffers.Add(new(name, size, members));
         }
 
         var shaders = new List<MgfxShader>();
-        var shaderCount = reader.ReadByte();
+        var shaderCount = Count();
         for (var s = 0; s < shaderCount; s++)
         {
             var isVertex = reader.ReadBoolean();
+            // v11 adds the source file and entry point (Shader.SourceFile/Entrypoint) before the bytecode.
+            var sourceFile = version > 10 ? reader.ReadString() : null;
+            var entryPoint = version > 10 ? reader.ReadString() : null;
             var code = reader.ReadBytes(reader.ReadInt32());
+            // Sampler, cbuffer and attribute tables keep byte counts in every supported version.
             var samplers = new List<MgfxSampler>();
             var samplerCount = reader.ReadByte();
             for (var i = 0; i < samplerCount; i++)
@@ -79,25 +102,28 @@ internal sealed class MgfxEffect
                 reader.ReadBytes(1 + 1 + 2); // usage, index, location
             }
 
-            shaders.Add(new(isVertex, code, samplers, cbuffers, attributes));
+            shaders.Add(new(isVertex, sourceFile, entryPoint, code, samplers, cbuffers, attributes));
         }
 
-        var parameters = ReadParameters(reader);
+        var parameters = ReadParameters(reader, legacy);
 
         var techniques = new List<MgfxTechnique>();
-        var techniqueCount = reader.ReadByte();
+        var techniqueCount = Count();
         for (var t = 0; t < techniqueCount; t++)
         {
             var name = reader.ReadString();
-            SkipAnnotations(reader);
+            SkipAnnotations(reader, legacy);
             var passes = new List<MgfxPass>();
-            var passCount = reader.ReadByte();
+            var passCount = Count();
             for (var p = 0; p < passCount; p++)
             {
                 var passName = reader.ReadString();
-                SkipAnnotations(reader);
-                var vertex = reader.ReadByte();
-                var pixel = reader.ReadByte();
+                SkipAnnotations(reader, legacy);
+                var vertex = ShaderIndex();
+                var pixel = ShaderIndex();
+                // No shader is 255 in v9 and -1 in v11; normalize so assertions are format independent.
+                if (legacy && vertex == byte.MaxValue) vertex = -1;
+                if (legacy && pixel == byte.MaxValue) pixel = -1;
                 var hasBlend = reader.ReadBoolean();
                 if (hasBlend) reader.ReadBytes(3 + 4 + 3 + 4 + 4);
                 var hasDepth = reader.ReadBoolean();
@@ -108,6 +134,14 @@ internal sealed class MgfxEffect
             }
 
             techniques.Add(new(name, passes));
+        }
+
+        // Effect's constructor checks this tail to "ensure we parsed the content correctly" (v10+).
+        if (!legacy)
+        {
+            var tail = Encoding.ASCII.GetString(reader.ReadBytes(4));
+            if (tail != "MGFX")
+                throw new InvalidDataException($"MGFX tail signature missing (got '{tail}'); format drifted.");
         }
 
         if (reader.BaseStream.Position != reader.BaseStream.Length)
@@ -121,17 +155,17 @@ internal sealed class MgfxEffect
         };
     }
 
-    private static void SkipAnnotations(BinaryReader reader)
+    private static void SkipAnnotations(BinaryReader reader, bool legacy)
     {
-        var count = reader.ReadByte();
+        var count = legacy ? reader.ReadByte() : reader.ReadInt32();
         if (count != 0)
             // Effect.ReadAnnotations only reads the count; non-zero counts would desync the stream.
             throw new InvalidDataException("MGFX annotations are not supported by the MonoGame reader.");
     }
 
-    private static List<MgfxParameter> ReadParameters(BinaryReader reader)
+    private static List<MgfxParameter> ReadParameters(BinaryReader reader, bool legacy)
     {
-        var count = reader.Read7BitEncodedInt();
+        var count = legacy ? reader.Read7BitEncodedInt() : reader.ReadInt32();
         var result = new List<MgfxParameter>(count);
         for (var i = 0; i < count; i++)
         {
@@ -139,11 +173,11 @@ internal sealed class MgfxEffect
             var type = reader.ReadByte();
             var name = reader.ReadString();
             var semantic = reader.ReadString();
-            SkipAnnotations(reader);
+            SkipAnnotations(reader, legacy);
             var rows = reader.ReadByte();
             var columns = reader.ReadByte();
-            var elements = ReadParameters(reader);
-            var members = ReadParameters(reader);
+            var elements = ReadParameters(reader, legacy);
+            var members = ReadParameters(reader, legacy);
             float[]? data = null;
             // OpenGL MGFX stores Bool (1), Int32 (2) and Single (3) defaults as floats.
             if (elements.Count == 0 && members.Count == 0 && type is 1 or 2 or 3)
@@ -163,13 +197,13 @@ internal sealed record MgfxConstantBuffer(string Name, int SizeInBytes, List<(in
 
 internal sealed record MgfxSampler(string Name, byte Type, byte TextureSlot, byte SamplerSlot, bool HasState, byte Parameter);
 
-internal sealed record MgfxShader(bool IsVertex, byte[] Code, List<MgfxSampler> Samplers, List<int> ConstantBuffers,
-    List<string> Attributes);
+internal sealed record MgfxShader(bool IsVertex, string? SourceFile, string? EntryPoint, byte[] Code, List<MgfxSampler> Samplers,
+    List<int> ConstantBuffers, List<string> Attributes);
 
 internal sealed record MgfxParameter(string Name, string Semantic, byte Class, byte Type, int Rows, int Columns,
     List<MgfxParameter> Elements, List<MgfxParameter> Members, float[]? Data);
 
 internal sealed record MgfxTechnique(string Name, List<MgfxPass> Passes);
 
-internal sealed record MgfxPass(string Name, byte VertexShader, byte PixelShader, bool HasBlend, bool HasDepth,
+internal sealed record MgfxPass(string Name, int VertexShader, int PixelShader, bool HasBlend, bool HasDepth,
     bool HasRaster);

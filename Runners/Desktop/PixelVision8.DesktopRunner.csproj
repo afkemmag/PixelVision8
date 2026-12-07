@@ -85,15 +85,20 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
     <PackageReference Include="MoonSharp" Version="2.0.0" />
-    <PackageReference Include="PixelVision8.MonoVision" Version="0.2.2-alpha" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
     <PackageReference Include="TextCopy" Version="6.2.1" />
   </ItemGroup>
   
   <!-- Hide extra files -->
   <ItemGroup>
     <None Remove="..\..\**\saves.json" />
-    <None Remove="libopenal.1.dylib" />
   </ItemGroup>
+
+  <!--
+    SDL2 and OpenAL native libraries for win-x64, linux-x64 and osx (universal x64/arm64)
+    come from MonoGame.Library.SDL / MonoGame.Library.OpenAL via MonoGame.Framework.DesktopGL;
+    no vendored copies are needed in this folder.
+  -->
 
   <ItemGroup>
     <Compile Update="..\..\SDK\Platforms\Runner\Utils\ColorUtils.MonoGame.cs">
@@ -111,13 +116,5 @@
     <Compile Update="..\..\SDK\Platforms\Player\Chips\Audio\SoundChannel.MonoGame.cs">
       <Link>SDK\Platform\Player\Chips\Audio\SoundChannel.MonoGame.cs</Link>
     </Compile>
-  </ItemGroup>
-  <ItemGroup>
-    <None Update="libopenal.1.dylib">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Update="libSDL2-2.0.0.dylib">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
   </ItemGroup>
 </Project>
