@@ -25,6 +25,7 @@
           Link="Fixtures/PixelVisionOS/Tools/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="../../Docs/quick-start.md" Link="Fixtures/quick-start.md" CopyToOutputDirectory="PreserveNewest" />
     <!-- Example disks restored from v1.0.18 (ExampleDiskTests) and the runner's default fonts/flags. -->
     <None Include="../../Disks/APIExamples/**/*" Link="Fixtures/Disks/APIExamples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Disks/ArtPacks/**/*" Link="Fixtures/Disks/ArtPacks/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

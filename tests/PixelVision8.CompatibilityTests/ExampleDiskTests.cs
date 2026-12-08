@@ -108,6 +108,19 @@ public class ExampleDiskTests
         Assert.NotEmpty(files);
 
         var gameType = Compile(game, files);
+        if (game == "TinyCard")
+        {
+            var palette = gameType.Assembly.GetType("PixelVision8.Player.TinyCardCanvasPalette")!;
+            var canvas = new Canvas(2, 1);
+            palette.GetMethod("PaletteFill")!.Invoke(null, new object[] { canvas, 0, 0, 0, null, null });
+            Assert.Equal(new[] { 1, 1 }, canvas.GetPixels()); // palette black is visible, not transparent
+            palette.GetMethod("PaletteFill")!.Invoke(null, new object[] { canvas, -1, 0, 0, 1, 1 });
+            Assert.Equal(new[] { 0, 1 }, canvas.GetPixels());
+            var colors = new[] { -1, 0 };
+            palette.GetMethod("PalettePixels")!.Invoke(null, new object[] { canvas, 0, 0, 2, 1, colors });
+            Assert.Equal(new[] { 0, 1 }, canvas.GetPixels());
+            Assert.Equal(new[] { -1, 0 }, colors); // conversion must not mutate shared source arrays
+        }
 
         // Run it too: this is what the Desktop runner does after a successful Roslyn build.
         using var workspace = new WorkspaceService(new(Game, new PhysicalFileSystem(dir)));
@@ -119,6 +132,36 @@ public class ExampleDiskTests
         engine.RunGame();
         RunFrames(engine);
         AssertFrameNotBlank(game, engine);
+    }
+
+    [Fact]
+    public void QuickStartSnippetRunsWithMillisecondTiming()
+    {
+        var markdown = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "quick-start.md"));
+        var snippet = System.Text.RegularExpressions.Regex.Match(markdown, @"```\s*lua\s*\r?\n([\s\S]*?)```").Groups[1].Value;
+        Assert.NotEmpty(snippet);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(markdown, @"local delayTime = 2000\b").Count);
+
+        using var workspace = new WorkspaceService(new(Game, new PhysicalFileSystem(Path.Combine(AppContext.BaseDirectory, "Fixtures"))));
+        workspace.AddMount(new(App, new PhysicalFileSystem(AppRoot)));
+        var engine = NewEngine();
+        var chip = new LuaGameChip();
+        engine.ActivateChip("GameChip", chip);
+        LoadFiles(workspace, engine);
+        Assert.Equal(DataType.ClrFunction, chip.LuaScript.Globals.Get("Clear").Type);
+        Assert.Equal(DataType.Nil, chip.LuaScript.Globals.Get("Fill").Type);
+        chip.LuaScript.DoString(snippet + "\nfunction QuickStartDelay() return delay end");
+        engine.ResetGame();
+        engine.RunGame();
+        engine.Update(1999);
+        Assert.Equal(1999, chip.LuaScript.Call(chip.LuaScript.Globals["QuickStartDelay"]).Number);
+        engine.Draw();
+        engine.DisplayChip.Draw(); // Flush sprite requests queued after the display chip's draw phase.
+        AssertFrameNotBlank("quick-start", engine);
+        engine.Update(2);
+        Assert.Equal(0, chip.LuaScript.Call(chip.LuaScript.Globals["QuickStartDelay"]).Number);
+        engine.Draw();
+        AssertFrameNotBlank("quick-start after two seconds", engine);
     }
 
     private static PixelVision NewEngine() => new(new[]
