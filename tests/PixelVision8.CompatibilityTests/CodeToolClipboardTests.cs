@@ -7,6 +7,7 @@ namespace PixelVision8.CompatibilityTests;
 
 // Executes shipped Lua, including real selection, insertion, deletion, undo bookkeeping,
 // editor key dispatch and title-bar shortcut dispatch. Only engine/rendering UI is mocked.
+[Collection("PixelVisionOS scripts")]
 public class CodeToolClipboardTests
 {
     private sealed class Editor : IDisposable
