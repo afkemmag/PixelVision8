@@ -62,9 +62,8 @@ namespace PixelVision8.Player
             bool flipH = false,
             bool flipV = false,
             DrawMode drawMode = DrawMode.Sprite, 
-            int colorOffset = 0, 
-            SpriteChip srcChip = null
-        ) => _gameChip.DrawSprite(id, x, y, flipH, flipV, drawMode, colorOffset, srcChip);
+            int colorOffset = 0
+        ) => _gameChip.DrawSprite(id, x, y, flipH, flipV, drawMode, colorOffset);
         
         public void DrawRect
         (
@@ -100,7 +99,7 @@ namespace PixelVision8.Player
 
         public SpriteCollection NewSpriteCollection(string name, SpriteData[] sprites = null) => _gameChip.NewSpriteCollection(name, sprites);
 
-        public SpriteCollection NewMetaSprite(int id, string name, int[] spriteIDs, int width, int colorOffset = 0) => _gameChip.NewMetaSprite(id, name, spriteIDs, width, colorOffset);
+        public SpriteCollection NewMetaSprite(string name, int[] spriteIDs, int width, int colorOffset = 0) => _gameChip.NewMetaSprite(name, spriteIDs, width, colorOffset);
 
         #endregion
 
@@ -183,7 +182,7 @@ namespace PixelVision8.Player
 
         #region Text
 
-        public int[] ConvertTextToSprites(string text, string fontName = "default") => _gameChip.ConvertTextToSprites(text, fontName);
+        public SpriteCollection ConvertTextToSprites(string text, string fontName = "default") => _gameChip.ConvertTextToSprites(text, fontName);
 
         public int[] FontChar(char character, string fontName, int[] data = null) => _gameChip.FontChar(character, fontName, data);
 
@@ -201,7 +200,7 @@ namespace PixelVision8.Player
         public TileData Tile(int column, int row, int? spriteId = null, int? colorOffset = null, int? flag = null,
             bool? flipH = null, bool? flipV = null) => _gameChip.Tile(column, row, spriteId, colorOffset, flag, flipH, flipV);
 
-        public Point TilemapSize(int? width = null, int? height = null, bool clear = false) => _gameChip.TilemapSize(width, height, clear);
+        public Point TilemapSize() => _gameChip.TilemapSize();
 
         public void UpdateTiles(int[] ids, int? colorOffset = null, int? flag = null) => _gameChip.UpdateTiles(ids, colorOffset, flag);
 

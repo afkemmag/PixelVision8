@@ -27,13 +27,24 @@ namespace PixelVision8.Player
 
             // Change bg color
             BackgroundColor(2);
+
+            // DrawTilemap() does not wrap around the edge of the tilemap, so work out how far
+            // the view can scroll (TilemapSize() and Display() are both in pixels)
+            maxScroll = TilemapSize().X - Display().X;
             
         }
+
+        // How far the tilemap can scroll before looping back to the start
+        private int maxScroll;
 
         public override void Update(int timeDelta)
         {
             // Calculate the next position
             nextPos = nextPos + (speed * (timeDelta / 100f));
+
+            // Loop back to the start once the view reaches the end of the tilemap
+            if (nextPos > maxScroll)
+                nextPos = 0;
 
             // Need to convert the nextPoint to an int, so we'll save it in a point
             pos.X = (int)nextPos;

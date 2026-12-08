@@ -22,7 +22,7 @@ namespace PixelVision8.Player
 {
     public interface IInteractive: IEntity, IUpdate
     {
-        PixelData CachedPixelData {get;}
+        PixelData<int> CachedPixelData {get;}
 
         InteractiveStates CurrentState {get; set;}
 

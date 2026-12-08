@@ -308,7 +308,7 @@ namespace PixelVision8.Player
         {
 
             // Create new pixel data based on canvas size
-            _cachedPixelData = new PixelData((_cachedStateOffsets.Last() + 1) * Width, Height);
+            _cachedPixelData = new PixelData<int>((_cachedStateOffsets.Last() + 1) * Width, Height);
             
             // Create canvas
             var tmpCanvas = new Canvas(_cachedPixelData.Width, _cachedPixelData.Height, _gameChip);
@@ -345,7 +345,7 @@ namespace PixelVision8.Player
             var bgColor = StateColors[state][1];
             colorOffset += 0;//StateColors.Count > 1 ? StateColors[state][2] : 0;
 
-            canvas.Clear(bgColor, x, y, Width, Height);
+            canvas.PaletteFill(bgColor, x, y, Width, Height);
 
             // Use base draw state for drawing the icon sprite into the canvas
             if(_stateSpriteIds[stateId] > -1)

@@ -39,7 +39,7 @@ namespace PixelVision8.Player
 
         private Rectangle _idRect = new Rectangle();
 
-        private PixelData backgroundPixelData;
+        private PixelData<int> backgroundPixelData;
 
         private string _label = "none";
 
@@ -71,19 +71,19 @@ namespace PixelVision8.Player
         {
             // There is no tilemap so use this canvas to store the background
             var bgCanvas = NewCanvas(Width, Height);
-            bgCanvas.Clear(1);
+            bgCanvas.PaletteFill(1);
             
             // Set the canvas stroke
-            bgCanvas.SetStroke(0, 1);
+            bgCanvas.PaletteStroke(0, 1);
             
             // Create top left and right corners
-            bgCanvas.SetPixels(0, 0, 2, 2, new[]{0,0,0,1});
-            bgCanvas.SetPixels(Width - 2, 0, 2, 2, new[]{0,0,1,0});
+            bgCanvas.PalettePixels(0, 0, 2, 2, new[]{0,0,0,1});
+            bgCanvas.PalettePixels(Width - 2, 0, 2, 2, new[]{0,0,1,0});
 
             // Draw nav bar
             bgCanvas.DrawLine(0, 9, Width, 9);
 
-            backgroundPixelData = new PixelData(Width, Height);
+            backgroundPixelData = new PixelData<int>(Width, Height);
             backgroundPixelData.SetPixels(bgCanvas.GetPixels());
             
         }

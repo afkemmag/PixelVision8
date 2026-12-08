@@ -94,12 +94,12 @@ namespace PixelVision8.Player
                 _cachedStateOffsets[(int)InteractiveStates.Disabled] = 0;
 
                 // Create new pixel data based on canvas size
-                _cachedPixelData = new PixelData(Width, Height);
+                _cachedPixelData = new PixelData<int>(Width, Height);
                 
                 // Create canvas
                 var tmpCanvas = new Canvas(_cachedPixelData.Width, _cachedPixelData.Height, _gameChip);
-                tmpCanvas.SetStroke(1, 1);
-                tmpCanvas.SetPattern(
+                tmpCanvas.PaletteStroke(1, 1);
+                tmpCanvas.PalettePattern(
                     new int[]
                     {
                         1, 1, 1,
@@ -110,8 +110,8 @@ namespace PixelVision8.Player
 
                 tmpCanvas.DrawRectangle(x, y, Width - 1, 3, true);
 
-                tmpCanvas.SetStroke(0, 1);
-                // tmpCanvas.SetPattern(new int[]{0}, 1, 1);
+                tmpCanvas.PaletteStroke(0, 1);
+                // tmpCanvas.PalettePattern(new int[]{0}, 1, 1);
                 tmpCanvas.DrawLine(0, 3, Width, 3);
                 
                 Enable(false);

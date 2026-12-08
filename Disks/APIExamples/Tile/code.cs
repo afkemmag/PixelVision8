@@ -41,7 +41,8 @@ namespace PixelVision8.Player
             DrawText("C Sharp Example", 32, 24, DrawMode.TilemapCache, "medium", 15, -4);
 
             // Set the tilemap dimensions
-            mapSize = TilemapSize();
+            // TilemapSize() returns the size in pixels, so convert it to columns and rows
+            mapSize = new Point(TilemapSize().X / SpriteSize().X, TilemapSize().Y / SpriteSize().Y);
             totalTiles = mapSize.X * mapSize.Y;
 
         }

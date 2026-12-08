@@ -66,7 +66,7 @@ namespace PixelVision8.Player
             Width = canvas.Width;
             Height = canvas.Height;
 
-            _cachedPixelData = new PixelData(canvas.Width, canvas.Height, canvas.Pixels);
+            _cachedPixelData = new PixelData<int>(canvas.Width, canvas.Height, canvas.Pixels);
 
         }
 

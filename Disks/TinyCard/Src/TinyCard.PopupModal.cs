@@ -48,7 +48,7 @@ namespace PixelVision8.Player
         protected override void CustomBackground()
         {
 
-            canvas.SetStroke(0, 2);
+            canvas.PaletteStroke(0, 2);
             canvas.DrawRectangle(3,2, canvas.Width-7, canvas.Height-6);
             
         }

@@ -101,8 +101,8 @@ namespace PixelVision8.Player
         {
             if(isDivder)
             {
-                canvas.SetStroke(1, 1);
-                canvas.SetPattern(
+                canvas.PaletteStroke(1, 1);
+                canvas.PalettePattern(
                     new int[]{
                         1, 1, 1,
                         1, 0, 1,
@@ -174,8 +174,8 @@ namespace PixelVision8.Player
                     var offsetX = x + _textBounds.X + Width - boxWidth - 9;
                     var offsetY = y + _textBounds.Y;
 
-                    canvas.SetStroke(-1, -1);
-                    canvas.SetPattern(new int[]{bgColor}, 1, 1);
+                    canvas.PaletteStroke(-1, -1);
+                    canvas.PalettePattern(new int[]{bgColor}, 1, 1);
 
                     
                         canvas.DrawRectangle(offsetX - 2 , y + 1, boxWidth + 4, 9, true);
@@ -190,8 +190,8 @@ namespace PixelVision8.Player
             if(state == InteractiveStates.Disabled && isDivder == false)
             {
                 
-                canvas.SetStroke(-1, 0);
-                canvas.SetPattern(
+                canvas.PaletteStroke(-1, 0);
+                canvas.PalettePattern(
                     new int[]{
                         1, 1,
                         -1, 1,

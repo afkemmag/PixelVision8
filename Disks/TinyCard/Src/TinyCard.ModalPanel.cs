@@ -43,17 +43,17 @@ namespace PixelVision8.Player
                 // canvas.Clear(3);
 
                 // Create white outline and fill background
-                canvas.SetStroke(1, 1);
-                canvas.SetPattern(new int[]{1}, 1, 1);
+                canvas.PaletteStroke(1, 1);
+                canvas.PalettePattern(new int[]{1}, 1, 1);
                 canvas.DrawRectangle(0,0, canvas.Width, canvas.Height-1, true);
                 canvas.DrawLine(1,canvas.Height-1,canvas.Width-1,canvas.Height-1);
 
                 // Draw inner outline
-                canvas.SetStroke(0, 1);
+                canvas.PaletteStroke(0, 1);
                 canvas.DrawRectangle(1,0, canvas.Width-3, canvas.Height-2);
 
                 // Draw shadow
-                canvas.SetStroke(0, 1);
+                canvas.PaletteStroke(0, 1);
                 canvas.DrawLine(2,canvas.Height-2,canvas.Width -2,canvas.Height-2);
                 canvas.DrawLine(canvas.Width-2, 1, canvas.Width-2, canvas.Height- 2);
 

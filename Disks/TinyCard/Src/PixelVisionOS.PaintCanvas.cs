@@ -141,7 +141,7 @@ namespace PixelVision8.Player
         private bool _invalidBrush;
 
         public bool UseGrid;
-        private PixelData _defaultPattern =  new PixelData(1, 1, new int[]{0});
+        private PixelData<int> _defaultPattern =  new PixelData<int>(1, 1, new int[]{1});
 
         public void ChangeStrokeWidth(int value)
         {
@@ -216,7 +216,7 @@ namespace PixelVision8.Player
             EmptyColorId = -1;
 
             // TODO may not need this?
-            _overCanvas.SetStroke(0, 1);
+            _overCanvas.PaletteStroke(0, 1);
 
             ChangeScale(1);
         
@@ -667,7 +667,7 @@ namespace PixelVision8.Player
 
         
 
-        public void Clear(int colorRef = -1, int x = 0, int y = 0, int? width = null, int? height = null) => _imageLayerCanvas.Clear(colorRef, x, y, width, height);
+        public void Clear(int colorRef = -1, int x = 0, int y = 0, int? width = null, int? height = null) => _imageLayerCanvas.PaletteFill(colorRef, x, y, width, height);
 
         public void Resize(int width, int height)
         {
@@ -881,16 +881,16 @@ namespace PixelVision8.Player
             
             if(_tool == Tools.Pen)
             {
-                _imageLayerCanvas.SetStroke(_brushColor, _defaultPenWidth);
+                _imageLayerCanvas.PaletteStroke(_brushColor, _defaultPenWidth);
             }
             else if(_tool == Tools.Eraser)
             {
-                _imageLayerCanvas.SetStroke(_emptyColorId, _defaultEraserWidth);
+                _imageLayerCanvas.PaletteStroke(_emptyColorId, _defaultEraserWidth);
             }
             else
             {
-                _imageLayerCanvas.SetStroke(_brushColor, _defaultStrokeWidth);
-                _tmpLayerCanvas.SetStroke(_brushColor, _defaultStrokeWidth);
+                _imageLayerCanvas.PaletteStroke(_brushColor, _defaultStrokeWidth);
+                _tmpLayerCanvas.PaletteStroke(_brushColor, _defaultStrokeWidth);
                 _tmpLayerCanvas.SetPattern(_defaultPattern.Pixels, _defaultPattern.Width, _defaultPattern.Height);
             }
             
@@ -930,7 +930,7 @@ namespace PixelVision8.Player
 
             _brushCanvas.Clear();
 
-            _brushCanvas.Clear(_tool == Tools.Eraser ? _emptyColorId : _brushColor, 0, 0, _defaultStrokeWidth, _defaultStrokeWidth);
+            _brushCanvas.PaletteFill(_tool == Tools.Eraser ? _emptyColorId : _brushColor, 0, 0, _defaultStrokeWidth, _defaultStrokeWidth);
 
             _brushColorOffset = _colorOffset;
 
@@ -1038,9 +1038,8 @@ namespace PixelVision8.Player
                     tmpY + Y,
                     DrawMode.UI,
                     _scale,
-                    -1,
-                    -1,
                     _brushColorOffset,
+                    -1,
                     _brushMaskRect
                 );
 
@@ -1056,7 +1055,7 @@ namespace PixelVision8.Player
                     
                     for (int i = 0; i < _selectedPixelData.Length; i++)
                     {
-                        _selectedPixelData[i] = _fillRectColor;
+                        _selectedPixelData[i] = TinyCardCanvasPalette.CanvasColor(_fillRectColor);
                     }
                 
                     _fillRect = false;
@@ -1106,7 +1105,7 @@ namespace PixelVision8.Player
                         {
 
                             // If the area wasn't being filled, clear it with the mask color
-                            _imageLayerCanvas.Clear(-1, selection.X, selection.Y, selection.Width, selection.Height);
+                            _imageLayerCanvas.PaletteFill(-1, selection.X, selection.Y, selection.Width, selection.Height);
 
                             _clearArea = false;
 
@@ -1147,25 +1146,25 @@ namespace PixelVision8.Player
             }
                 
                 // Redraw the background of the canvas
-                _backgroundLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, -1, _maskColor, 0, _scaledViewport);
+                _backgroundLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, 0, _maskColor, _scaledViewport);
               
                 if(_mergerTmpLayer == true && _mouseState == MouseStates.Released)
                 {
 
                     // TODO we can optimize this by passing in a rect for the area to merge
-                    _imageLayerCanvas.MergeCanvas(_tmpLayerCanvas, 0, true);
+                    _imageLayerCanvas.MergeCanvas(_tmpLayerCanvas);
 
                     _mergerTmpLayer = false;
                 
                 }
 
                 // Draw the pixel data in the upper left hand corner of the tool's window
-                _imageLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, _maskColor, -1, _colorOffset, _scaledViewport);
+                _imageLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, _colorOffset, -1, _scaledViewport);
 
             //     -- Only draw the temp layer when we need to
                 if(_drawTmpLayer == true)
                 {
-                    _tmpLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, -1, emptyColorId, _colorOffset, _scaledViewport);
+                    _tmpLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, _colorOffset, emptyColorId, _scaledViewport);
                 }
                 
                 _displayInvalid = false;

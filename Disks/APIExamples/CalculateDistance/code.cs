@@ -50,7 +50,7 @@ namespace PixelVision8.Player
             RedrawDisplay();
 
             // // Clear the canvas with the background color
-            canvas.Clear(0);
+            canvas.Clear();
 
             // // Draw 2 circles around each point
             canvas.DrawEllipse(pointA.X - 4, pointA.Y - 4, 10, 10);

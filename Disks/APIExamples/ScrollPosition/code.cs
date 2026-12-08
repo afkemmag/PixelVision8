@@ -36,7 +36,8 @@ namespace PixelVision8.Player
             // Set the the width of the screen
             screenWidth = Display().X;
             // We need total columns in the tilemap and multiply that by the sprite size to get the full width
-            mapWidth = TilemapSize().X * SpriteSize().X;
+            // (TilemapSize() already returns the size in pixels)
+            mapWidth = TilemapSize().X;
 
             // Change bg color
             BackgroundColor(2);
@@ -49,8 +50,8 @@ namespace PixelVision8.Player
             if (nextPos + screenWidth < mapWidth)
             {
 
-                // Calculate the next position
-                nextPos = nextPos + (speed * (timeDelta / 100f));
+                // Calculate the next position without scrolling past the end of the map
+                nextPos = System.Math.Min(nextPos + (speed * (timeDelta / 100f)), mapWidth - screenWidth);
 
                 // Need to convert the nextPoint to an int, so we'll save it in a point
                 pos.X = (int)nextPos;

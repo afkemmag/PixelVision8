@@ -234,7 +234,7 @@ namespace PixelVision8.Player
             _cardEditor = cardEditor;
             
             _outlineCanvas = new Canvas(1, 1, cardEditor.GameChip);
-            _outlineCanvas.SetStroke(0, 1);
+            _outlineCanvas.PaletteStroke(0, 1);
 
             // Change default render mode to sprite
             DrawMode = DrawMode.Sprite;
@@ -345,15 +345,15 @@ namespace PixelVision8.Player
 
             if(_border == true)
             {
-                canvas.SetStroke(0, 1);
+                canvas.PaletteStroke(0, 1);
                 canvas.DrawRectangle(x, y, Width, Height);
 
                 if(_rounded)
                 {
-                    canvas.SetPixels(x, y, 2, 2, _cornerPixels[0]);
-                    canvas.SetPixels(x + Width - 2, y, 2, 2, _cornerPixels[1]);
-                    canvas.SetPixels(x + Width - 2, Height - 2, 2, 2, _cornerPixels[2]);
-                    canvas.SetPixels(x, Height - 2, 2, 2, _cornerPixels[3]);
+                    canvas.PalettePixels(x, y, 2, 2, _cornerPixels[0]);
+                    canvas.PalettePixels(x + Width - 2, y, 2, 2, _cornerPixels[1]);
+                    canvas.PalettePixels(x + Width - 2, Height - 2, 2, 2, _cornerPixels[2]);
+                    canvas.PalettePixels(x, Height - 2, 2, 2, _cornerPixels[3]);
                 }
                 
             }

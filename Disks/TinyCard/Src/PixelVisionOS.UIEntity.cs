@@ -29,9 +29,9 @@ namespace PixelVision8.Player
     public partial class UIEntity : Entity, IInteractive
     {
 
-        public PixelData CachedPixelData => _cachedPixelData;
+        public PixelData<int> CachedPixelData => _cachedPixelData;
 
-        protected PixelData _cachedPixelData;
+        protected PixelData<int> _cachedPixelData;
         
         public bool Enabled => _enabled;
         protected bool _enabled = true;
@@ -184,7 +184,7 @@ namespace PixelVision8.Player
         {
 
             // Create new pixel data based on canvas size
-            _cachedPixelData = new PixelData((_cachedStateOffsets.Last() + 1) * Width, Height);
+            _cachedPixelData = new PixelData<int>((_cachedStateOffsets.Last() + 1) * Width, Height);
             
             // Create canvas
             var tmpCanvas = new Canvas(_cachedPixelData.Width, _cachedPixelData.Height, _gameChip);

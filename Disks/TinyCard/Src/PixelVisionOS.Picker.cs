@@ -104,7 +104,7 @@ namespace PixelVision8.Player
 
             canvas.DrawMetaSprite(_metaSpriteId, 0, 0);
 
-            _cachedPixelData = new PixelData(Width, Height, canvas.Pixels);
+            _cachedPixelData = new PixelData<int>(Width, Height, canvas.Pixels);
 
         }
 

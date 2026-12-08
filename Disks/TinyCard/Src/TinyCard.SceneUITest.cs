@@ -42,11 +42,11 @@ namespace PixelVision8.Player
                 // bgCanvas.Clear(1);
                 
                 // Set the canvas stroke
-                bgCanvas.SetStroke(0, 1);
+                bgCanvas.PaletteStroke(0, 1);
                 
                 // Create top left and right corners
-                bgCanvas.SetPixels(0, 0, 2, 2, new[]{0,0,0,1});
-                bgCanvas.SetPixels(_gameChip.Display().X - 2, 0, 2, 2, new[]{0,0,1,0});
+                bgCanvas.PalettePixels(0, 0, 2, 2, new[]{0,0,0,1});
+                bgCanvas.PalettePixels(_gameChip.Display().X - 2, 0, 2, 2, new[]{0,0,1,0});
 
 
                 var pattern = _gameChip.Sprite(_gameChip.MetaSprite("patterns").Sprites[6].Id);

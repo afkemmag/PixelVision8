@@ -40,7 +40,7 @@ function Draw()
   RedrawDisplay()
 
   -- Clear the canvas with the background color
-  canvas:Clear(0)
+  canvas:Clear()
 
   -- Draw 2 circles around each point 
   canvas:DrawEllipse(pointA.x - 4, pointA.y - 4, 10, 10)

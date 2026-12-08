@@ -45,7 +45,8 @@ namespace PixelVision8.Player
             DrawText("C Sharp Example", 32, 32, DrawMode.TilemapCache, "medium", 15, -4);
 
             // Set the tilemap dimensions
-            mapSize = TilemapSize();
+            // TilemapSize() returns the size in pixels, so convert it to columns and rows
+            mapSize = new Point(TilemapSize().X / SpriteSize().X, TilemapSize().Y / SpriteSize().Y);
             totalTiles = mapSize.X * mapSize.Y;
 
             // We'll use a list to store tile IDs
@@ -61,7 +62,9 @@ namespace PixelVision8.Player
                 // Check to see if the tile has a sprite
                 if (Tile(pos.X, pos.Y).SpriteId > -1)
                 {
-                    tileList.Add(i);
+                    // UpdateTiles() converts ids back to a column,row position using
+                    // TilemapSize().X as the row width, so index with that width.
+                    tileList.Add(CalculateIndex(pos.X, pos.Y, TilemapSize().X));
 
                 }
             }
