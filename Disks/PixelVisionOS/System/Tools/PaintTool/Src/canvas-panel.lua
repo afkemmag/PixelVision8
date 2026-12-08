@@ -590,7 +590,9 @@ function PaintTool:DrawCanvasPanel()
           local selectionMask = NewRect( 1, 1, tmpW - 2, tmpH -2  )
 
           -- TODO this was using -1 for the mask previously?
-          self.selectedPixelData:DrawPixels(tmpX, tmpY, DrawMode.Sprite, self.scale, self.colorOffset, selectionMask)
+          -- Canvas:DrawPixels(x, y, drawMode, scale, colorOffset, maskId, viewport): v1.0.18 passed the viewport
+          -- rect as maskId, which MoonSharp cannot convert to int. Mask 0 skips transparent selection pixels.
+          self.selectedPixelData:DrawPixels(tmpX, tmpY, DrawMode.Sprite, self.scale, self.colorOffset, 0, selectionMask)
           -- self.tmpLayerCanvas:MergePixels(self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height, self.selectedPixelData.Pixels)
 
         end
@@ -615,7 +617,8 @@ function PaintTool:DrawCanvasPanel()
     if(self.mergerTmpLayer == true and self.mouseState == "released") then
 
       --   -- TODO we can optimize this by passing in a rect for the area to merge
-      srcCanvas:MergeCanvas(self.tmpLayerCanvas, 0, 0)
+      -- MergeCanvas(canvas, offsetX, offsetY, colorOffset, maskId): v1.0.18 passed (canvas, colorOffset 0, maskId 0)
+      srcCanvas:MergeCanvas(self.tmpLayerCanvas, 0, 0, 0, 0)
 
       self.mergerTmpLayer = false
 
@@ -1330,7 +1333,9 @@ function PaintTool:InvalidateBackground()
 
       print("test",self.backgroundColorId, self.colorOffset)
 
-      self.backgroundLayerCanvas:fill(self.backgroundColorId + self.colorOffset) -- TODO the color is off here
+      -- Raw canvas pixel: drawn with colorOffset 0, it shows palette color backgroundColorId + colorOffset - 1,
+      -- the same color the picker shows for backgroundColorId (colorOffset already includes IndexColors' +1)
+      self.backgroundLayerCanvas:Fill(self.backgroundColorId + self.colorOffset)
 
       pixelVisionOS:EnableMenuItemByName("BG Color", true)
 
