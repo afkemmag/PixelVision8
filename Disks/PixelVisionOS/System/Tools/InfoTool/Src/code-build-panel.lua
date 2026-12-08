@@ -20,7 +20,7 @@ function InfoTool:CreateBuildInfoPanel()
     
     end
     
-    local winRunnerExists = PathExists(NewWorkspacePath(self.buildTemplatePaths[1].path))
+    local winRunnerExists = PathExists(self.buildTemplatePaths[1].path)
     
    --  print("self.buildFlagLabels[1]", dump(self.buildFlagLabels), "'"..gameEditor:ReadMetadata(self.buildFlagLabels[1]).."'", winRunnerExists)
 
@@ -41,7 +41,7 @@ function InfoTool:CreateBuildInfoPanel()
     
     end
     
-    local macRunnerExists = PathExists(NewWorkspacePath(self.buildTemplatePaths[2].path))
+    local macRunnerExists = PathExists(self.buildTemplatePaths[2].path)
     
     if(macRunnerExists) then
        editorUI:ToggleButton(buildFlagMac, gameEditor:ReadMetadata(self.buildFlagLabels[2]) == "true")
@@ -59,7 +59,7 @@ function InfoTool:CreateBuildInfoPanel()
     
     end
     
-    local linuxRunnerExists = PathExists(NewWorkspacePath(self.buildTemplatePaths[3].path))
+    local linuxRunnerExists = PathExists(self.buildTemplatePaths[3].path)
     
     if(linuxRunnerExists) then
        editorUI:ToggleButton(buildFlagLinux, gameEditor:ReadMetadata(self.buildFlagLabels[3]) == "true")

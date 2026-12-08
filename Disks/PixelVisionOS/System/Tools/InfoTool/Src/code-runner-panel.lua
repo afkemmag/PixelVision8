@@ -18,15 +18,18 @@ function InfoTool:CreateRunnerInfoPanel()
 
     local selectedRunnerID = Clamp(table.indexOf(self.runnerTypes, gameEditor:ReadMetadata("runnerType", "lua")), 1, 2)
 
+    -- Start from the saved value so Save never writes a nil runnerType.
+    self.runnerType = self.runnerTypes[selectedRunnerID]
+
     self.runnerToggleGroup = editorUI:CreateToggleGroup(true)
 
     
 
-    -- C# Button
-    editorUI:ToggleGroupButton(self.runnerToggleGroup, {x = 200, y = 176, w = 8, h = 8}, "radiobutton", "Use the C# runner.")
+    -- Lua Button (top row; the panel art labels it LUA)
+    editorUI:ToggleGroupButton(self.runnerToggleGroup, {x = 200, y = 176, w = 8, h = 8}, "radiobutton", "Use the Lua runner.")
 
-    -- Lua Button
-    editorUI:ToggleGroupButton(self.runnerToggleGroup, {x = 200, y = 176 + 8, w = 8, h = 8}, "radiobutton", "Use the Lua runner.")
+    -- C# Button (second row; the panel art labels it C#)
+    editorUI:ToggleGroupButton(self.runnerToggleGroup, {x = 200, y = 176 + 8, w = 8, h = 8}, "radiobutton", "Use the C# runner.")
 
     editorUI:SelectToggleButton(self.runnerToggleGroup, selectedRunnerID);
 

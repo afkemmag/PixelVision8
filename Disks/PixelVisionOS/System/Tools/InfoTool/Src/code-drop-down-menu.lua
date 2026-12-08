@@ -97,6 +97,71 @@ function InfoTool:OnQuit()
 
 end
 
+function InfoTool:OnReset()
+
+    if(self.invalid ~= true) then
+        pixelVisionOS:DisplayMessage("There are no unsaved changes to revert.", 5)
+        return
+    end
+
+    local buttons =
+    {
+        {
+            name = "modalyesbutton",
+            action = function(target)
+                target.onParentClose()
+                self:RevertToSaved()
+            end,
+            key = Keys.Enter,
+            tooltip = "Press 'enter' to discard your changes"
+        },
+        {
+            name = "modalnobutton",
+            action = function(target)
+                target.onParentClose()
+            end,
+            key = Keys.Escape,
+            tooltip = "Press 'esc' to keep your changes"
+        }
+    }
+
+    pixelVisionOS:ShowMessageModal("Reset Changes", "Do you want to discard your unsaved changes and reload the game's 'info.json' file?", 160, buttons)
+
+end
+
+-- Reload info.json from disk and push the saved values back into every panel.
+function InfoTool:RevertToSaved()
+
+    if(gameEditor:Load(self.rootDirectory, {SaveFlags.Meta}) ~= true) then
+        pixelVisionOS:DisplayMessage("Could not reload the game's 'info.json' file.", 5)
+        return
+    end
+
+    editorUI:ChangeInputField(self.nameInputData, gameEditor:ReadMetadata("name", "untitled"), false)
+    editorUI:ChangeInputArea(self.inputAreaData, gameEditor:ReadMetadata("description", ""), false)
+
+    local includedLibs = string.split(gameEditor:ReadMetadata("includeLibs", ""), ",")
+    for i = 1, #self.filePaths do
+        self.filePaths[i].selected = table.indexOf(includedLibs, self.filePaths[i].name) > - 1
+    end
+    self:DrawFileList(self.fileListOffset)
+
+    for i = 1, #self.buildFlagCheckboxes do
+        if(self.buildFlagCheckboxes[i].enabled ~= false) then
+            editorUI:ToggleButton(self.buildFlagCheckboxes[i], gameEditor:ReadMetadata(self.buildFlagLabels[i]) == "true", false)
+        end
+    end
+
+    local runnerID = Clamp(table.indexOf(self.runnerTypes, gameEditor:ReadMetadata("runnerType", "lua")), 1, 2)
+    self.runnerType = self.runnerTypes[runnerID]
+    editorUI:SelectToggleButton(self.runnerToggleGroup, runnerID, false)
+
+    self:ResetDataValidation()
+
+    pixelVisionOS:DisplayMessage("Reverted to the saved 'info.json' values.", 5)
+
+end
+
 function InfoTool:OnSave()
 
     local flags = {SaveFlags.Meta}
@@ -127,7 +192,7 @@ function InfoTool:OnSave()
     gameEditor:Save(self.rootDirectory, flags)
 
     -- Display that the data was saved and reset invalidation
-    pixelVisionOS:DisplayMessage("The game's 'data.json' file has been updated.", 5)
+    pixelVisionOS:DisplayMessage("The game's 'info.json' file has been updated.", 5)
 
     self:ResetDataValidation()
 
