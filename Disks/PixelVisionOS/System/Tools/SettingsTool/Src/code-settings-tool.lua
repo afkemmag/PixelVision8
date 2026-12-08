@@ -62,7 +62,7 @@ function SettingsTool:InvalidateData()
       return
     end
   
-    pixelVisionOS:ChangeTitle(toolName .."*", "toolbaricontool")
+    pixelVisionOS:ChangeTitle(self.toolName .."*", "toolbaricontool")
   
     self.invalid = true
   
@@ -77,7 +77,7 @@ function SettingsTool:InvalidateData()
       return
     end
   
-    pixelVisionOS:ChangeTitle(toolName, "toolbaricontool")
+    pixelVisionOS:ChangeTitle(self.toolName, "toolbaricontool")
     self.invalid = false
   
     -- pixelVisionOS:EnableMenuItem(self.self.SaveShortcut, false)

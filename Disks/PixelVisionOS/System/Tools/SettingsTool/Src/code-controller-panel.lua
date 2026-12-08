@@ -99,7 +99,7 @@ function SettingsTool:CreateControllerPanel()
             local success = self:RemapKey("Player" ..tostring(self.selectedPlayerID) .. field.type .. inputLabel, self:ConvertKeyToKeyCode(value))
             
             if(success == true) then
-                pixelVisionOS:DisplayMessage(string.format("Player %d %s remapping was saved.", self.selectedInputID, inputLabel))
+                pixelVisionOS:DisplayMessage(string.format("Player %d %s remapping was saved.", self.selectedPlayerID, inputLabel))
             end
 
         end
@@ -310,9 +310,13 @@ end
 
 function SettingsTool:ResetControllers()
 
-    for key, value in pairs(DefaultKeys) do
-        print("revert", key, value)
+    -- Write the runner's default key codes (DesktopRunner.defaultKeys) back to the bios. The v1.0.18
+    -- version only printed DefaultKeys, so Reset never changed the saved mapping.
+    for key, keyCode in pairs(DefaultKeyCodes) do
+        WriteBiosData(key, tostring(keyCode))
     end
+
+    self.usedKeysInvalid = true
 
     self:InvalidateInputFields()
 end

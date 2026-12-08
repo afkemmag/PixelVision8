@@ -24,7 +24,7 @@ function SettingsTool:OnVolumeChange(value)
 
   local newValue = Volume(math.ceil(value * 100))
 
-  WriteBiosData("Volume", newValue)
+  WriteBiosData("Volume", tostring(newValue))
 
   pixelVisionOS:DisplayMessage(string.format("Volume is now set to %03d%%.", newValue))
 

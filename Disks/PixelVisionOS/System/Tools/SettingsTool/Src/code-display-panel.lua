@@ -63,7 +63,7 @@ function SettingsTool:CreateDisplayPanel()
   function SettingsTool:OnChangeScale(value)
   Scale(tonumber(value))
 
-  WriteBiosData("Scale", value)
+  WriteBiosData("Scale", tostring(value))
 end
 
   function SettingsTool:UpdateDisplayPanel()

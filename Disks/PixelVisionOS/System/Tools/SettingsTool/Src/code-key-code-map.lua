@@ -96,6 +96,27 @@ DefaultKeys = {
   Player2BButton = ""
 }
 
+-- Key codes the desktop runner falls back to when the bios has no PlayerN*Key entry
+-- (mirrors DesktopRunner.defaultKeys; used by the Reset menu option).
+DefaultKeyCodes = {
+  Player1UpKey = 38,
+  Player1DownKey = 40,
+  Player1LeftKey = 37,
+  Player1RightKey = 39,
+  Player1SelectKey = 65,
+  Player1StartKey = 83,
+  Player1AKey = 88,
+  Player1BKey = 67,
+  Player2UpKey = 73,
+  Player2DownKey = 75,
+  Player2LeftKey = 74,
+  Player2RightKey = 76,
+  Player2SelectKey = 186,
+  Player2StartKey = 188,
+  Player2AKey = 13,
+  Player2BKey = 161
+}
+
 ButtonCodes = {
   
   {name = Buttons.Up, keyCode = 0, char = "&"},
