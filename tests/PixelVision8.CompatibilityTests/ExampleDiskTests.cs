@@ -16,6 +16,12 @@ namespace PixelVision8.CompatibilityTests;
 // through ScriptLoaderUtil (PV8's +=/!= dialect and LoadScript lookup), then Init + a few
 // Update/Draw frames. Each game must not throw and must leave something other than one flat color
 // in the software framebuffer.
+// SpriteChip uses shared static scratch buffers while importing fonts/sprites.
+// Keep these bulk imports out of parallel execution with the other engine tests.
+[CollectionDefinition("Example disks", DisableParallelization = true)]
+public sealed class ExampleDiskCollection { }
+
+[Collection("Example disks")]
 public class ExampleDiskTests
 {
     private static readonly string DisksRoot = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Disks");
