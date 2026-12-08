@@ -11,7 +11,7 @@ function PaintTool:IndexColors()
     self:ClearCurrentCanvas()
 
     -- Remove the stroke
-    self.colorCanvas:SetStroke(-1, 0)
+    SetCanvasStroke(self.colorCanvas, -1, 0)
 
     -- Create a pattern
     local tmpPattern = {}
@@ -54,7 +54,7 @@ function PaintTool:IndexColors()
         end
 
         -- Set the pattern on the canvas
-        self.colorCanvas:SetPattern(tmpPattern, 8, 8)
+        SetCanvasPattern(self.colorCanvas, tmpPattern, 8, 8)
 
         -- Draw a rectangle using the current color's palette
         self.colorCanvas:DrawRectangle(pos.X * 8, pos.Y * 8, 8, 8, true)

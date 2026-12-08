@@ -36,7 +36,7 @@ end
 
 function PaintTool:UpdateSpriteIndex()
 
-    self.colorCanvas:SetStroke(-1, 0)
+    SetCanvasStroke(self.colorCanvas, -1, 0)
     
     for i = 1, self.indexBatchSize do
 

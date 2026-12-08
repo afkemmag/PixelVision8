@@ -53,8 +53,8 @@ function PaintTool:IndexFlags()
 
     else
 
-        self.currentCanvas:SetStroke(-1, 0)
-        self.currentCanvas:SetPattern(self.emptyPatternPixelData, 8, 8)
+        SetCanvasStroke(self.currentCanvas, -1, 0)
+        SetCanvasPattern(self.currentCanvas, self.emptyPatternPixelData, 8, 8)
 
         for i = 1, 32  do
 

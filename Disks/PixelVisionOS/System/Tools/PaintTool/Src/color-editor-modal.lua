@@ -56,29 +56,29 @@ function EditColorModal:Configure(tmpColorId, editingColorId)
     self.invalidateUI = {}
 
     -- Draw the black background
-    self.canvas:SetStroke(5, 1)
-    self.canvas:SetPattern({0}, 1, 1)
+    SetCanvasStroke(self.canvas, 5, 1)
+    SetCanvasPattern(self.canvas, {0}, 1, 1)
     self.canvas:DrawRectangle(0, 0, self.canvas.width, self.canvas.height, true)
 
     -- Draw the brown background
-    self.canvas:SetStroke(12, 1)
-    self.canvas:SetPattern({11}, 1, 1)
+    SetCanvasStroke(self.canvas, 12, 1)
+    SetCanvasPattern(self.canvas, {11}, 1, 1)
     self.canvas:DrawRectangle(3, 9, self.canvas.width - 6, self.canvas.height - 12, true)
 
     -- draw highlight stroke
-    self.canvas:SetStroke(15, 1)
+    SetCanvasStroke(self.canvas, 15, 1)
     self.canvas:DrawLine(3, 9, self.canvas.width - 5, 9)
     self.canvas:DrawLine(3, 9, 3, self.canvas.height - 5)
 
     -- Hide the stroke
-    self.canvas:SetStroke(-1, -1)
+    SetCanvasStroke(self.canvas, -1, -1)
 
     -- Draw a rect for the color being edited
-    self.canvas:SetPattern({self.editingColorID}, 1, 1)
+    SetCanvasPattern(self.canvas, {self.editingColorID}, 1, 1)
     self.canvas:DrawRectangle(144, 32, 24, 24, true)
 
     -- Draw a rect for the color being created
-    self.canvas:SetPattern({self.tmpColor}, 1, 1)
+    SetCanvasPattern(self.canvas, {self.tmpColor}, 1, 1)
     self.canvas:DrawRectangle(120, 32, 24, 24, true)
 
     self.buttons = {}

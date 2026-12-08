@@ -63,15 +63,15 @@ function PaintTool:CreatePickerPanel()
 
     self.pickerOverCanvas = NewCanvas( 12, 12 )
     self.pickerOverCanvas:Clear()
-    self.pickerOverCanvas:SetStroke(0, 1);
+    SetCanvasStroke(self.pickerOverCanvas, 0, 1);
     self.pickerOverCanvas:DrawRectangle( 0, 0, self.pickerOverCanvas.width, self.pickerOverCanvas.height)
     self.pickerOverCanvas:DrawRectangle( 2, 2, self.pickerOverCanvas.width - 4, self.pickerOverCanvas.height -4)
-    self.pickerOverCanvas:SetStroke(15, 1);
+    SetCanvasStroke(self.pickerOverCanvas, 15, 1);
     self.pickerOverCanvas:DrawRectangle( 1, 1, self.pickerOverCanvas.width - 2, self.pickerOverCanvas.height -2)
 
     self.pickerSelectedCanvas = NewCanvas( 12, 12 )
     self.pickerSelectedCanvas:SetPixels(self.pickerOverCanvas:GetPixels())
-    self.pickerSelectedCanvas:SetStroke(14, 1);
+    SetCanvasStroke(self.pickerSelectedCanvas, 14, 1);
     self.pickerSelectedCanvas:DrawRectangle( 1, 1, self.pickerOverCanvas.width - 2, self.pickerOverCanvas.height -2)
 
 

@@ -33,7 +33,7 @@ function PaintTool:CreateCanvasPanel()
   self.focusCursor = 2
 
   self.overCanvas = NewCanvas( 8, 8 )
-  self.overCanvas.SetStroke(0, 1);
+  SetCanvasStroke(self.overCanvas, 0, 1);
 
   -- self.colorOffset = colorOffset
   self.emptyColorID = emptyColorID or - 1
@@ -91,8 +91,8 @@ function PaintTool:CreateCanvasPanel()
     pixels[i] = pixels[i] - 1
   end
 
-  self.backgroundLayerCanvas:SetStroke(0, 0)
-  self.backgroundLayerCanvas:SetPattern(pixels, 8, 8)
+  SetCanvasStroke(self.backgroundLayerCanvas, 0, 0)
+  SetCanvasPattern(self.backgroundLayerCanvas, pixels, 8, 8)
 
   self.gridCanvas = NewCanvas(self.viewportRect.Width, self.viewportRect.Height)
 
@@ -171,7 +171,7 @@ function PaintTool:CreateCanvasPanel()
 
       -- TODO this should only fill the visible screen so need to copy to tmp canvas fill, then copy back
       -- Update the fill color
-      self.imageLayerCanvas:SetPattern({self.fillColor}, 1, 1)
+      SetCanvasPattern(self.imageLayerCanvas, {self.fillColor}, 1, 1)
 
       self.imageLayerCanvas:FloodFill(self.startPos.x, self.startPos.y)
 
@@ -781,7 +781,7 @@ function PaintTool:RedrawGrid()
     local rows = math.ceil(math.min(bottomGridBounds) / self.gridSize) --+ 2
     
 
-    self.gridCanvas:SetStroke(16, 1)
+    SetCanvasStroke(self.gridCanvas, 16, 1)
   
     local offsetX = Repeat( self.scaledViewport.X * self.scale, self.gridSize )  
     local offsetY = Repeat( self.scaledViewport.Y * self.scale, self.gridSize )  
@@ -1032,17 +1032,17 @@ function PaintTool:ResetCanvasStroke()
 
   if(self.tool == "pen") then
     
-    self.imageLayerCanvas:SetStroke(self.brushColor, self.defaultStrokeWidth)
+    SetCanvasStroke(self.imageLayerCanvas, self.brushColor, self.defaultStrokeWidth)
 
   elseif(self.tool == "eraser") then
 
-    self.imageLayerCanvas:SetStroke(self.emptyColorID, self.defaultStrokeWidth)
+    SetCanvasStroke(self.imageLayerCanvas, self.emptyColorID, self.defaultStrokeWidth)
 
   else
 
     -- Change the stroke to a single pixel
-    self.tmpLayerCanvas:SetStroke(self.brushColor, self.defaultStrokeWidth)--realBrushColor, )
-    self.tmpLayerCanvas:SetPattern({self.fillColor}, 1, 1)
+    SetCanvasStroke(self.tmpLayerCanvas, self.brushColor, self.defaultStrokeWidth)--realBrushColor, )
+    SetCanvasPattern(self.tmpLayerCanvas, {self.fillColor}, 1, 1)
 
   end
 
