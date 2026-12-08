@@ -48,13 +48,13 @@ function ProgressModal:Open()
   if(self.firstRun == nil) then
 
     -- Draw the black background
-    self.canvas:SetStroke(5, 1)
-    self.canvas:SetPattern({0}, 1, 1)
+    SetCanvasStroke(self.canvas, 5, 1)
+    SetCanvasPattern(self.canvas, {0}, 1, 1)
     self.canvas:DrawRectangle(0, 0, self.canvas.width, self.canvas.height, true)
 
     -- Draw the brown background
-    self.canvas:SetStroke(12, 1)
-    self.canvas:SetPattern({11}, 1, 1)
+    SetCanvasStroke(self.canvas, 12, 1)
+    SetCanvasPattern(self.canvas, {11}, 1, 1)
     self.canvas:DrawRectangle(2, 8, self.canvas.width - 4, self.canvas.height - 10, true)
 
     local tmpX = (self.canvas.width - (#self.title * 4)) * .5
