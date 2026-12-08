@@ -1039,7 +1039,7 @@ namespace PixelVision8.Player
                     DrawMode.UI,
                     _scale,
                     _brushColorOffset,
-                    -1,
+                    Constants.EmptyPixel,
                     _brushMaskRect
                 );
 
@@ -1146,7 +1146,7 @@ namespace PixelVision8.Player
             }
                 
                 // Redraw the background of the canvas
-                _backgroundLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, 0, _maskColor, _scaledViewport);
+                _backgroundLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, 0, TinyCardCanvasPalette.CanvasColor(_maskColor), _scaledViewport);
               
                 if(_mergerTmpLayer == true && _mouseState == MouseStates.Released)
                 {
@@ -1159,12 +1159,12 @@ namespace PixelVision8.Player
                 }
 
                 // Draw the pixel data in the upper left hand corner of the tool's window
-                _imageLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, _colorOffset, -1, _scaledViewport);
+                _imageLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, _colorOffset, Constants.EmptyPixel, _scaledViewport);
 
             //     -- Only draw the temp layer when we need to
                 if(_drawTmpLayer == true)
                 {
-                    _tmpLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, _colorOffset, emptyColorId, _scaledViewport);
+                    _tmpLayerCanvas.DrawPixels(X, Y, DrawMode.TilemapCache, _scale, _colorOffset, TinyCardCanvasPalette.CanvasColor(emptyColorId), _scaledViewport);
                 }
                 
                 _displayInvalid = false;
