@@ -56,9 +56,9 @@ function MusicTool:OnExportAllSongs()
         self.installingTime = 0
         self.installingDelay = .1
         self.installingCounter = 0
-        self.installingTotal = songIDStepper.inputField.max
+        self.installingTotal = self.songIDStepper.inputField.max
 
-        installRoot = rootPath
+        self.installRoot = self.rootPath
         target.onParentClose()
 
         print("Trigger Export")
@@ -96,7 +96,7 @@ function MusicTool:OnInstallNextStep()
 
   end
 
-  OnExportSong(self.installingCounter, false)
+  self:OnExportSong(self.installingCounter, false)
 
   self.installingCounter = self.installingCounter + 1
 
@@ -137,8 +137,9 @@ function MusicTool:OnResetConfig()
 
         gameEditor.scale = 1
 
-        disablePreview = true
-        configModal:OnResetConfig()
+        self.disablePreview = true
+        self.configModal:OnResetConfig()
+        target.onParentClose()
       end,
       key = Keys.Enter,
       tooltip = "Press 'enter' to quit the tool"

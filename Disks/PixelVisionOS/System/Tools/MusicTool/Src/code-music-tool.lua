@@ -416,7 +416,7 @@ function MusicTool:Shutdown()
   WriteSaveData("sessionID", SessionID())
   WriteSaveData("self.rootDirectory", self.rootDirectory)
 
-  WriteSaveData("state", tostring(self.currentSongID) .. "," .. tostring(self.currentTrack) .. "," .. tostring(currentBeat) .. "," .. tostring(self.currentSelectedSong - 1) .. "," .. tostring(self.songSliderData.value))
+  WriteSaveData("state", tostring(self.currentSongID) .. "," .. tostring(self.currentTrack) .. "," .. tostring(self.currentBeat) .. "," .. tostring(self.currentSelectedSong - 1) .. "," .. tostring(self.songSliderData.value))
 
   WriteSaveData("configDensity", tostring(gameEditor.pcgDensity))
   WriteSaveData("configFunk", tostring(gameEditor.pcgFunk))

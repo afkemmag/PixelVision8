@@ -128,11 +128,11 @@ function MusicTool:OnRunGame()
         -- Accept
         function(target)
           self:OnSave()
-          LoadGame(NewWorkspacePath(self.rootDirectory))
+          LoadGame(self.rootDirectory)
         end,
         -- Decline
         function (target)
-          LoadGame(NewWorkspacePath(self.rootDirectory))
+          LoadGame(self.rootDirectory)
         end,
         -- Cancel
         function(target)
@@ -141,8 +141,8 @@ function MusicTool:OnRunGame()
       )
 
   else
-      -- Quit the tool
-      LoadGame(parentPath.Path, data)
+      -- Run the game this music file belongs to
+      LoadGame(self.rootDirectory)
   end
 
 end
