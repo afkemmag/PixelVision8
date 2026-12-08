@@ -14,7 +14,8 @@ MusicTool.__index = MusicTool
 -- API Bridge
 LoadScript("code-configure-modal")
 LoadScript("code-song-slider")
-LoadScript("code-progress-modal")
+-- v1.0.18 never shipped code-progress-modal.lua; the shared music progress modal defines ProgressModal
+LoadScript("pixel-vision-music-progress-modal-v1")
 LoadScript("code-export-song")
 LoadScript("code-song-panel")
 LoadScript("code-tracker-panel")

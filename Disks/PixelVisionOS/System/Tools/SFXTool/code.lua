@@ -8,8 +8,7 @@
 	distributing is allowed.
 ]]--
 
--- Load sprites and libs
-LoadScript("sb-sprites")
+-- Load libs (v1.0.18 tools read their sprites from meta-sprites.json; no sb-sprites.lua ships)
 LoadScript("pixel-vision-os-v2")
 LoadScript("code-sfx-tool")
 
