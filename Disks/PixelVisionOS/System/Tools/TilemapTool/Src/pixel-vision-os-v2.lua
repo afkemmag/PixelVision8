@@ -18,6 +18,9 @@
 PixelVisionOS = {}
 PixelVisionOS.__index = PixelVisionOS
 
+-- Helpers that replace v1.0.0 engine APIs (this copy of the v1.0.0 OS only runs the TilemapTool)
+LoadScript("tilemap-tool-compat")
+
 LoadScript("pixel-vision-ui-v2")
 
 -- Pixel Vision OS Components

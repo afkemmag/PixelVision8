@@ -48,14 +48,14 @@ function ProgressModal:Open()
   if(self.firstRun == nil) then
 
     -- Draw the black background
-    self.canvas:SetStroke({5}, 1, 1)
-    self.canvas:SetPattern({0}, 1, 1)
-    self.canvas:DrawSquare(0, 0, self.canvas.width - 1, self.canvas.height - 1, true)
+    SetCanvasStroke(self.canvas, 5, 1)
+    SetCanvasPattern(self.canvas, {0}, 1, 1)
+    CanvasDrawSquare(self.canvas, 0, 0, self.canvas.width - 1, self.canvas.height - 1, true)
 
     -- Draw the brown background
-    self.canvas:SetStroke({12}, 1, 1)
-    self.canvas:SetPattern({11}, 1, 1)
-    self.canvas:DrawSquare(3, 9, self.canvas.width - 4, self.canvas.height - 4, true)
+    SetCanvasStroke(self.canvas, 12, 1)
+    SetCanvasPattern(self.canvas, {11}, 1, 1)
+    CanvasDrawSquare(self.canvas, 3, 9, self.canvas.width - 4, self.canvas.height - 4, true)
 
     local tmpX = (self.canvas.width - (#self.title * 4)) * .5
 
@@ -105,7 +105,7 @@ function ProgressModal:UpdatePercentage(percent)
   local startY = 16
 
   -- Clear the canvas where we are going to redraw the text
-  self.canvas:Clear(11, startX, startY, self.canvas.width - 16, (total - 1) * 8)
+  self.canvas:Fill(CanvasColor(11), startX, startY, self.canvas.width - 16, (total - 1) * 8)
 
   -- We want to render the text from the bottom of the screen so we offset it and loop backwards.
   for i = 1, total do
@@ -116,7 +116,7 @@ function ProgressModal:UpdatePercentage(percent)
 
   startY = startY + 4
   -- Background
-  self.canvas:Clear(0, startX, startY + 8, width, 8)
+  self.canvas:Fill(CanvasColor(0), startX, startY + 8, width, 8)
 
   if(percent > 1 ) then
     percent = 1
@@ -125,9 +125,9 @@ function ProgressModal:UpdatePercentage(percent)
   width = width * percent
 
   -- Progress
-  self.canvas:Clear(6, startX + 1, startY + 9, width - 2, 6)
+  self.canvas:Fill(CanvasColor(6), startX + 1, startY + 9, width - 2, 6)
 
-  self.canvas:DrawSprites(self.cancelBtnData.cachedSpriteData["up"].spriteIDs, self.cancelBtnData.rect.x - self.rect.x, self.cancelBtnData.rect.y - self.rect.y, self.cancelBtnData.tiles.w)
+  CanvasDrawSprites(self.canvas, self.cancelBtnData.cachedSpriteData["up"].spriteIDs, self.cancelBtnData.rect.x - self.rect.x, self.cancelBtnData.rect.y - self.rect.y, self.cancelBtnData.tiles.w)
 
   self.canvas:DrawPixels(self.rect.x, self.rect.y, DrawMode.TilemapCache)
 

@@ -36,13 +36,13 @@ function TilemapTool:CreatePalettePanel()
             local colorID = id + data.altColorOffset
 
             if(Color(colorID) == pixelVisionOS.maskColor) then
-                data.canvas.DrawSprites(emptymaskcolor.spriteIDs, x, y, emptymaskcolor.width, false, false)
+                CanvasDrawSprites(data.canvas, emptymaskcolor.spriteIDs, x, y, emptymaskcolor.width, false, false)
             else
-                data.canvas.Clear(colorID, x, y, data.itemSize.x, data.itemSize.y)
+                data.canvas:Fill(CanvasColor(colorID), x, y, data.itemSize.x, data.itemSize.y)
             end
 
         else
-            data.canvas.DrawSprites(emptycolor.spriteIDs, x, y, emptycolor.width, false, false)
+            CanvasDrawSprites(data.canvas, emptycolor.spriteIDs, x, y, emptycolor.width, false, false)
         end
 
     end

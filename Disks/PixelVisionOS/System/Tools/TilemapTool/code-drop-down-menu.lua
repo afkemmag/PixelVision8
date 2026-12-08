@@ -3,10 +3,10 @@ UndoShortcut = 10
 RedoShortcut = 11
 CopyShortcut = 12
 PasteShortcut = 13
-BGColorShortcut = 14 
-FlipH = 16
-FlipV = 17
-QuitShortcut = 19
+BGColorShortcut = 15
+FlipH = 18
+FlipV = 19
+QuitShortcut = 21
 
 function TilemapTool:CreateDropDownMenu()
 
@@ -19,11 +19,11 @@ function TilemapTool:CreateDropDownMenu()
         {name = "Edit Sprites", enabled = spriteEditorPath ~= nil, action = function() self:OnEditSprites() end, toolTip = "Open the sprite editor."},
         --{name = "Export PNG", action = function() self:OnPNGExport() end, enabled = true, toolTip = "Generate a 'tilemap.png' file."}, -- Reset all the values
         {name = "Save", action = function() self:OnSave() end, enabled = false, key = Keys.S, toolTip = "Save changes made to the tilemap.json file."}, -- Reset all the values
-        {name = "Export", action = function() self:OnTilemapBuilder() end, toolTip = "Allows you to export the current tilemap in different formats."}, -- Reset all the values
+        {name = "Export", enabled = false, action = function() self:OnTilemapBuilder() end, toolTip = "Unavailable: the v1.0.0 template exporter is unfinished. Save writes tilemap.json."}, -- Reset all the values
 
         {divider = true},
-        {name = "Auto Load", action = function() self:ToggleAutoLoad() end, toolTip = "Enable or disable the game from auto-loading a tilemap."}, -- Reset all the values
-        {name = "Shift Colors", action = function() self:ShiftColorOffset() end, toolTip = "Fix tiles that are not set to a palette color offer value."}, -- Reset all the values
+        {name = "Auto Load", enabled = false, action = function() self:ToggleAutoLoad() end, toolTip = "Unavailable: Auto Load was not implemented in v1.0.0."}, -- Reset all the values
+        {name = "Shift Colors", enabled = false, action = function() self:ShiftColorOffset() end, toolTip = "Unavailable: Shift Colors was not implemented in v1.0.0."}, -- Reset all the values
         
         {divider = true},
         {name = "Undo", action = function() self:OnUndo() end, enabled = false, key = Keys.Z, toolTip = "Undo the last action."}, -- Reset all the values
@@ -44,9 +44,10 @@ function TilemapTool:CreateDropDownMenu()
     }
 
     if(PathExists(NewWorkspacePath(self.rootDirectory).AppendFile("code.lua"))) then
-        table.insert(menuOptions, #menuOptions, {name = "Run Game", action = OnRunGame, key = Keys.R, toolTip = "Run the code for this game."})
+        table.insert(menuOptions, #menuOptions, {name = "Run Game", action = function() self:OnRunGame() end, key = Keys.R, toolTip = "Run the code for this game."})
     end
 
+    QuitShortcut = #menuOptions
     pixelVisionOS:CreateTitleBarMenu(menuOptions, "See menu options for this tool.")
     
 end

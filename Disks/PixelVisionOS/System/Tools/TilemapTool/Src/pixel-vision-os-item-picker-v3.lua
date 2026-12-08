@@ -371,12 +371,15 @@ function PixelVisionOS:UpdateItemPicker(data)
         self:UpdateItemPickerSelection(data)
 
         -- Calculate the bg color
-        local bgColor = data.showBGColor and gameEditor:BackgroundColor() or self.emptyColorID
+        local bgColor = data.showBGColor and (gameEditor:BackgroundColor() + self.colorOffset) or self.emptyColorID
         
         -- TODO need to optimize this, the bg color isn't rendering correctly because of the color offset
         DrawRect(data.visibleRect.x, data.visibleRect.y, data.visibleRect.w, data.visibleRect.h, bgColor, DrawMode.TilemapCache);
         
-        data.canvas:DrawPixels( data.visibleRect.x, data.visibleRect.y, DrawMode.TilemapCache, data.zoom, -1, -1, data.colorOffset, NewRect(data.viewport.x + data.lastStartX, data.viewport.y + data.lastStartY, data.visibleRect.w, data.visibleRect.h), data.isolateSpriteColors)
+        -- Current Canvas:DrawPixels(x, y, drawMode, scale, colorOffset, maskId, viewport): empty (0) pixels stay
+        -- transparent so the emptyColorID rect drawn above shows through, matching v1.0.0's -1 + offset trick.
+        -- v1.0.0's isolateColors argument no longer exists.
+        data.canvas:DrawPixels( data.visibleRect.x, data.visibleRect.y, DrawMode.TilemapCache, data.zoom, data.colorOffset, 0, NewRect(data.viewport.x + data.lastStartX, data.viewport.y + data.lastStartY, data.visibleRect.w, data.visibleRect.h))
 
         -- Reset the display invalidation
         data.invalidateDisplay = false
@@ -680,7 +683,8 @@ function PixelVisionOS:UpdateItemPickerPixelDataAt(data, index, pixelData, width
     pos.x = pos.x * 8
     pos.y = pos.y * 8
 
-    data.canvas:Clear(-1, pos.x, pos.y, width, height)
+    -- v1.0.0 Clear(color, x, y, w, h) is Fill() now; 0 is the empty pixel
+    data.canvas:Fill(0, pos.x, pos.y, width, height)
 
     data.canvas:SetPixels(pos.x, pos.y, width, height, pixelData)
     data.invalidateDisplay = true
@@ -708,7 +712,9 @@ function PixelVisionOS:GenerateImage(data)
 
     local pixelData = data.canvas:GetPixels()
 
-    return NewImage(data.realWidth, data.realHeight, colors, pixelData)
+    -- NewImage now takes (width, height, pixels, colors). Canvas pixels are color ids + 1 (0 = empty), which
+    -- index gameEditor:Colors() directly because that array includes the reserved empty slot 0.
+    return NewImage(data.realWidth, data.realHeight, pixelData, colors)
 
 end
 

@@ -107,7 +107,7 @@ function TilemapTool:OnTilemapBuilder()
     editorUI:SelectToggleButton(warningModal.selectionGroupData, 1, false)
 
     -- TODO this should only be restored if we are editing the same project
-    local lastSelection = Clamp(tonumber(ReadSaveData( "lastTilemapBuilderTemplateID", "1" )) or 1, 1, #warningModal.optionGroupData.buttons, ReadSaveData( "lastTilemapBuilderTemplateID", "1" ))
+    local lastSelection = Clamp(tonumber(ReadSaveData( "lastTilemapBuilderTemplateID", "1" )) or 1, 1, #warningModal.optionGroupData.buttons)
 
     print("lastSelection", lastSelection)
 
@@ -118,7 +118,7 @@ function TilemapTool:StartTilemapBuilder()
     
     -- TODO need to loop through all of the tiles and build the map
     
-    self:ResetProcessTilemaps()
+    self:ResetProcessTiles()
 
 
     --self.totalTilemapCount = 0

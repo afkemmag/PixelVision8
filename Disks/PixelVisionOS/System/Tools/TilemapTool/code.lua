@@ -34,7 +34,7 @@ end
 
 function Update(timeDelta)
 
-    pixelVisionOS:Update(timeDelta/ 1000)
+    editorUI.timeDelta = timeDelta / 1000
     
     -- TODO this is for debugging until each panel is self contained
     tilemapTool:Update()

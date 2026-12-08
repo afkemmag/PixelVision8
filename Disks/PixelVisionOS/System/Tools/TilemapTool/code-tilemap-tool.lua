@@ -113,7 +113,7 @@ function TilemapTool:Init()
 
     if(_tilemapTool.rootDirectory ~= nil) then
         -- Load only the game data we really need
-        _tilemapTool.success = gameEditor:Load(_tilemapTool.rootDirectory, {SaveFlags.System, SaveFlags.Meta, SaveFlags.Colors, SaveFlags.ColorMap, SaveFlags.Sprites, SaveFlags.Tilemap})
+        _tilemapTool.success = gameEditor:Load(_tilemapTool.rootDirectory, {SaveFlags.System, SaveFlags.Meta, SaveFlags.Colors, SaveFlags.Sprites, SaveFlags.Tilemap})
     end
 
     -- Set the tool name with an error message
@@ -348,6 +348,19 @@ function TilemapTool:OnLoad()
     if(self.mapSize.x ~= targetSize.x or self.mapSize.y ~= targetSize.y) then
 
         displayResizeWarning = true
+        pixelVisionOS:ShowMessageModal(self.toolName .. " Warning",
+            "The tilemap will be resized from " .. self.mapSize.x .. "x" .. self.mapSize.y .. " to " .. targetSize.x .. "x" .. targetSize.y .. " for this editor. Save applies the new size to disk.", 160, true,
+            function()
+                if(pixelVisionOS.messageModal.selectionValue == true) then
+                    self.mapSize = targetSize
+                    gameEditor:TilemapSize(targetSize.x, targetSize.y)
+                    self:OnInitCompleated()
+                    displayResizeWarning = false
+                    self:InvalidateData()
+                else
+                    QuitCurrentTool()
+                end
+            end)
 
     else
         self:OnInitCompleated()
@@ -380,7 +393,7 @@ function TilemapTool:ApplyTilePalette()
 
         -- TODO need to redraw the tile with the new color offset
 
-        local pos = CalculatePosition(self.tilePickerData.currentSelection, self.tilePickerData.self.mapSize.x)
+        local pos = CalculatePosition(self.tilePickerData.currentSelection, self.tilePickerData.mapSize.x)
         --
         -- local tileData = gameEditor:Tile(pos.x, pos.y)
         --
@@ -403,7 +416,7 @@ function TilemapTool:ApplyTilePalette()
             local currentTile = gameEditor:Tile(nextCol, nextRow)
 
             local savedTile = {
-                spriteID = currentTile.spriteID,
+                spriteID = currentTile.spriteId,
                 col = nextCol,
                 row = nextRow,
                 colorOffset = currentTile.colorOffset,
@@ -411,12 +424,12 @@ function TilemapTool:ApplyTilePalette()
             }
 
             -- TODO need to save changes to history?
-            -- print("Tile History", currentTile.spriteID, nextSpriteID)
+            -- print("Tile History", currentTile.spriteId, nextSpriteID)
             table.insert(tileHistory, savedTile)
 
             -- local tile = gameEditor:Tile(nextCol, nextRow, nextSpriteID, colorOffset, flag)
 
-            pixelVisionOS:OnChangeTile(data, nextCol, nextRow, currentTile.spriteID, self.tilePickerData.paintColorOffset, currentTile.flag)
+            pixelVisionOS:OnChangeTile(self.tilePickerData, nextCol, nextRow, currentTile.spriteId, self.tilePickerData.paintColorOffset, currentTile.flag)
             
             self:InvalidateData()
         end
@@ -619,7 +632,7 @@ function TilemapTool:OnTilePickerDrop(src, dest)
         local srcTile = gameEditor:Tile(srcPos.x, srcPos.y)
 
         local srcIndex = srcTile.index
-        local srcSpriteID = srcTile.spriteID
+        local srcSpriteID = srcTile.spriteId
 
         local destPos = pixelVisionOS:CalculateItemPickerPosition(src)
 
@@ -627,7 +640,7 @@ function TilemapTool:OnTilePickerDrop(src, dest)
         local destTile = gameEditor:Tile(destPos.x, destPos.y)
 
         local destIndex = destTile.index
-        local destSpriteID = destTile.spriteID
+        local destSpriteID = destTile.spriteId
 
         -- ReplaceTile(destIndex, srcSpriteID)
         --
@@ -1072,7 +1085,7 @@ function TilemapTool:Update()
                 local newPos = NewPoint(0, 0)
 
                 -- Get the sacle from the sprite picker
-                local scale = self.spritePickerData.picker.enabled == true and self.spritePickerData.scale or 1
+                local scale = self.spritePickerData.picker.enabled == true and self.spritePickerData.scale.x or 1
 
                 local currentSelection = self.spritePickerData.picker.enabled == true and self.spritePickerData.currentSelection or self.flagPicker.selected
 
@@ -1112,7 +1125,7 @@ function TilemapTool:Update()
                     self:InvalidateData()
                 end
 
-                if(self.tilePickerData.renderingMap == true) then
+                if(self.tilePickerData ~= nil and self.tilePickerData.renderingMap == true) then
                     pixelVisionOS:NextRenderStep(self.tilePickerData)
 
                     local percent = pixelVisionOS:ReadRenderPercent(self.tilePickerData)
@@ -1120,7 +1133,7 @@ function TilemapTool:Update()
                     pixelVisionOS:DisplayMessage("Rendering Layer " .. tostring(percent).. "% complete.", 2)
 
 
-                    if(self.tilePickerData.vSlider.inFocus or self.tilePickerData.hSlider.inFocus) then
+                    if((self.tilePickerData.vSlider ~= nil and self.tilePickerData.vSlider.inFocus) or (self.tilePickerData.hSlider ~= nil and self.tilePickerData.hSlider.inFocus)) then
                         editorUI.mouseCursor:SetCursor(2, false)
                     elseif(editorUI.mouseCursor.cursorID ~= 5) then
                         editorUI.mouseCursor:SetCursor(5, true)
@@ -1190,7 +1203,7 @@ end
 
 function TilemapTool:OnQuit()
 
-    if(self.tilePickerData.renderingMap == true) then
+    if(self.tilePickerData ~= nil and self.tilePickerData.renderingMap == true) then
         return
     end
 
@@ -1220,7 +1233,7 @@ end
 function TilemapTool:Shutdown()
 
     -- TODO this should just kill the tilepicker
-    editorUI:Enable(self.tilePickerData, false)
+    if(self.tilePickerData ~= nil) then editorUI:Enable(self.tilePickerData, false) end
 
     editorUI:Shutdown()
 

@@ -416,8 +416,8 @@ function EditorUI:TextEditorDrawCharactersAtCursor(data, text, x, y)
     DrawMode.TilemapCache,
     data.font,
     data.enabled == true and data.cursorPos.color or data.highlighterTheme.disabled,
-    data.spacing,
-    data.viewPort
+    data.spacing
+    -- v1.0.0 passed data.viewPort as an 8th (clip rect) argument; DrawText's 8th argument is now flipH
   }
 
   self:NewDraw("DrawText", drawArguments)

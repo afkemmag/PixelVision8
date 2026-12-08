@@ -18,7 +18,7 @@
 function PixelVisionOS:ImportColorsFromGame()
 
     -- Resize the tool's color memory to 512 so it can store the tool and game colors
-    gameEditor:ResizeToolColorMemory()
+    ResizeToolColorMemory()
 
     -- We'll save the game's mask color
     self.maskColor = gameEditor:MaskColor()
@@ -56,7 +56,9 @@ function PixelVisionOS:ImportColorsFromGame()
     self.paletteColorsPerPage = Clamp(gameEditor:ColorsPerSprite(), 2, 16)
 
     -- Get all of the game's colors
-    local gameColors = gameEditor:Colors()
+    -- gameEditor:Colors() now starts with the engine's reserved empty slot; ReadGameColors() returns
+    -- a table where [i] is game color i - 1, like v1.0.0's Colors()
+    local gameColors = ReadGameColors()
 
     -- print(dump(gameColors))
 
@@ -72,7 +74,7 @@ function PixelVisionOS:ImportColorsFromGame()
         local index = i - 1
 
         -- get the game color at the current index
-        local color = gameColors[i]
+        local color = gameColors[i] or self.maskColor
 
         local ignoreColor = false
 
@@ -84,7 +86,7 @@ function PixelVisionOS:ImportColorsFromGame()
         if(ignoreColor == false) then
 
             -- Reset the index to the last ID of the system color's array
-            index = #self.systemColors
+            -- Keep the original game color index: current sprites contain raw palette slots.
 
             -- Add the system color to the table
             table.insert(self.systemColors, color)
@@ -115,7 +117,7 @@ function PixelVisionOS:ImportColorsFromGame()
         local index = i - 1
 
         -- get the game color at the current index
-        local color = gameColors[i]
+        local color = gameColors[i] or self.maskColor
 
         local colorID = table.indexOf(self.systemColors, color)
 
@@ -137,6 +139,11 @@ function PixelVisionOS:ImportColorsFromGame()
 
         Color(index + self.colorOffset, color)
 
+    end
+
+    -- Preserve every source slot (including duplicate/mask entries) for raw sprite pixels.
+    for i = 1, self.totalColors - 1 do
+        Color(self.colorOffset + i - 1, gameColors[i] or self.maskColor)
     end
 
     self.totalSystemColors = #self.systemColors

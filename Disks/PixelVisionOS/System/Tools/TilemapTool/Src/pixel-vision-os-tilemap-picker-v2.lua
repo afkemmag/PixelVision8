@@ -43,7 +43,7 @@ function PixelVisionOS:CreateTilemapPicker(rect, itemSize, columns, rows, colorO
         local tmpPixelData = {}
 
         for j = 1, total do
-            table.insert(tmpPixelData, - 1)
+            table.insert(tmpPixelData, 0) -- 0 is the empty pixel on the current engine (v1.0.0 used -1)
         end
 
         table.insert(data.maskPixelData, tmpPixelData)
@@ -115,7 +115,7 @@ function PixelVisionOS:UpdateTilemapPicker(data)
 
             elseif(data.mode == 4) then
 
-                gameEditor:FloodFillTilemap(data.mapRenderMode == 0 and data.paintTileIndex or data.paintFlagIndex, overPos.x, overPos.y, data.mapRenderMode, data.scale.x, data.scale.y, data.paintColorOffset)
+                FloodFillTilemap(data.mapRenderMode == 0 and data.paintTileIndex or data.paintFlagIndex, overPos.x, overPos.y, data.mapRenderMode, data.scale.x, data.scale.y, data.paintColorOffset)
 
                 -- Clear the current layer's cache
                 data.layerCache[data.mapRenderMode] = null
@@ -164,12 +164,12 @@ function PixelVisionOS:UpdateFlagID(data, col, row, flagID)
 
         if(currentTile.flag ~= flagID) then
 
-            local nextSpriteID = currentTile.spriteID
+            local nextSpriteID = currentTile.spriteId
             local nextColorOffset = currentTile.colorOffset
             local nextColorOffset = currentTile.colorOffset
 
             local savedTile = {
-                spriteID = currentTile.spriteID,
+                spriteID = currentTile.spriteId,
                 col = nextCol,
                 row = nextRow,
                 colorOffset = currentTile.colorOffset,
@@ -215,10 +215,10 @@ function PixelVisionOS:ChangeTile(data, col, row, spriteID, colorOffset, flagID,
 
         local currentTile = gameEditor:Tile(nextCol, nextRow)
 
-        if(currentTile.spriteID ~= nextSpriteID or currentTile.colorOffset ~= colorOffset or currentTile.flag ~= flagID) then
+        if(currentTile.spriteId ~= nextSpriteID or currentTile.colorOffset ~= colorOffset or currentTile.flag ~= flagID) then
 
             local savedTile = {
-                spriteID = currentTile.spriteID,
+                spriteID = currentTile.spriteId,
                 col = nextCol,
                 row = nextRow,
                 colorOffset = currentTile.colorOffset,
@@ -256,7 +256,7 @@ function PixelVisionOS:SwapTiles(data, srcTile, destTile)
         local nextSrcTile = gameEditor:Tile(nextSrcCol, nextSrcRow)
 
         local srcTileData = {
-            spriteID = nextSrcTile.spriteID,
+            spriteID = nextSrcTile.spriteId,
             col = nextSrcCol,
             row = nextSrcRow,
             colorOffset = nextSrcTile.colorOffset,
@@ -269,7 +269,7 @@ function PixelVisionOS:SwapTiles(data, srcTile, destTile)
         local nextDestTile = gameEditor:Tile(nextDestCol, nextDestRow)
 
         local destTileData = {
-            spriteID = nextDestTile.spriteID,
+            spriteID = nextDestTile.spriteId,
             col = destPos.x + offset.x,
             row = destPos.y + offset.y,
             colorOffset = nextDestTile.colorOffset,
@@ -334,7 +334,7 @@ function PixelVisionOS:PreRenderMapLayer(data, mode)
     -- Rebuild the map if it hasn't been rendered yet.
     if (data.renderingMap) then
 
-        data.canvas.Clear(-1)
+        data.canvas:Clear()
 
         data.totalTiles = data.mapSize.x * data.mapSize.y
 
@@ -378,7 +378,7 @@ function PixelVisionOS:NextRenderStep(data)
             if(tileData.colorOffset < 128) then
 
                 -- Update the tile with the new palette offset
-                tileData = gameEditor:Tile(pos.x, pos.y, tileData.spriteID, 128, tileData.flag)
+                tileData = gameEditor:Tile(pos.x, pos.y, tileData.spriteId, 128, tileData.flag)
 
             end
 
@@ -406,15 +406,15 @@ function PixelVisionOS:RenderTile(data, tileData, col, row)
     if (layer ~= null) then
 
         -- Make sure the area is cleared first
-        layer:Clear(-1, col, row, 8, 8)
+        layer:Fill(0, col, row, 8, 8)
 
         if(data.mapRenderMode == 0) then
-            if (tileData.spriteID > - 1) then
+            if (tileData.spriteId > - 1) then
 
                 --if(pixelVisionOS.paletteMode == true) then
-                    local spriteData = gameEditor:Sprite(tileData.spriteID)
+                    local spriteData = gameEditor:Sprite(tileData.spriteId)
 
-                    layer:MergePixels(col, row, 8, 8, spriteData, false, false, tileData.colorOffset, true)
+                    layer:MergePixels(col, row, 8, 8, spriteData, false, false, tileData.colorOffset)
                 --else
                 --    layer:DrawSprite(tileData.spriteID, col, row, false, false, tileData.colorOffset)
                 --end
@@ -485,6 +485,7 @@ function PixelVisionOS:ChangeTilemapPaintFlag(data, value, updatePreview)
 
     local tmpCanvas = NewCanvas(size.x, size.y)
 
+    -- Sprite() returns raw pixels already, so use the pattern as-is (no palette shift)
     tmpCanvas:SetPattern(Sprite(_G["flag"..(data.paintFlagIndex + 1).."small"].spriteIDs[1]), 8, 8)
 
     tmpCanvas:FloodFill(1, 1)
@@ -502,7 +503,7 @@ function PixelVisionOS:ChangeTilemapPaintSpriteID(data, value, updatePreview)
 
     data.paintTileIndex = value
 
-    data.overTilePixelData = gameEditor:ReadGameSpriteData(data.paintTileIndex, data.scale.x, data.scale.y)
+    data.overTilePixelData = ReadGameSpriteData(data.paintTileIndex, data.scale.x, data.scale.y)
 
     if(updatePreview ~= false) then
         -- Force the over item draw to display the new pixel data

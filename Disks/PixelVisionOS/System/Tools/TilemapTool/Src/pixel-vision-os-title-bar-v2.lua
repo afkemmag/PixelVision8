@@ -89,7 +89,7 @@ function PixelVisionOS:CreateTitleBar(x, y, title, product)
     local timeMask = {}
 
     for i = 1, 8 * 4 do
-        timeMask[i] = 0
+        timeMask[i] = 1 -- raw pixel for palette color 0 (pixel 0 is transparent on the current engine)
     end
 
     data.timeMaskDrawArgs = {
@@ -110,7 +110,7 @@ function PixelVisionOS:CreateTitleBar(x, y, title, product)
     local spriteData = _G["titlebarbackground"]
 
     if(spriteData ~= nil) then
-        self.editorUI:NewDraw("DrawSprites", {spriteData.spriteIDs, 0, 0, spriteData.width, DrawMode.TilemapCache})
+        self.editorUI:NewDraw("DrawSprites", {spriteData.spriteIDs, 0, 0, spriteData.width, false, false, DrawMode.TilemapCache})
     end
 
     -- Fix scope for lamda functions below
@@ -194,17 +194,17 @@ function PixelVisionOS:CreateTitleBarMenu(items, toolTip)
     local canvas = NewCanvas(tmpW, tmpH + 10)
 
     -- Set the canvas stroke to be 2 x 2 pixels wide
-    canvas:SetStroke({0, 0, 0, 0}, 2, 2)
+    SetCanvasStroke(canvas, 0, 2)
 
     -- Create a solid background pattern
-    canvas:SetPattern({12}, 1, 1)
+    SetCanvasPattern(canvas, {12}, 1, 1)
 
     -- Draw border
-    canvas:DrawSquare(0, 0, canvas.width - 8, canvas.height - 8, true)
-    canvas.wrap = false
+    CanvasDrawSquare(canvas, 0, 0, canvas.width - 8, canvas.height - 8, true)
+    -- Current canvases clip at their bounds; the old wrap property was removed.
 
     local tmpCanvas = NewCanvas(canvas.width - 10, itemHeight)
-    tmpCanvas.wrap = false
+
 
     local pos = NewPoint(6, 9)
 
@@ -224,11 +224,11 @@ function PixelVisionOS:CreateTitleBarMenu(items, toolTip)
         -- Draw the up state
         self:DrawTitleBarMenuItem(tmpCanvas, option, 14)
 
-        canvas:MergePixels(tmpX, tmpY, tmpCanvas.width, tmpCanvas.height, tmpCanvas:GetPixels(), false, false, 0, true)
+        canvas:MergePixels(tmpX, tmpY, tmpCanvas.width, tmpCanvas.height, tmpCanvas:GetPixels(), false, false, 0)
 
         if(option.divider ~= true) then
             -- Create over pixel data
-            tmpCanvas:Clear(14)
+            tmpCanvas:Fill(CanvasColor(14))
 
             option.rect = NewRect(
                 tmpX + pos.x,
@@ -295,7 +295,7 @@ function PixelVisionOS:DrawTitleBarMenuItem(canvas, option, bgColor2)
     local divWidth = canvas.width
 
     if(option.divider == true) then
-        canvas:SetStroke({divColor}, 1, 1)
+        SetCanvasStroke(canvas, divColor, 1)
         local y = 2
         canvas:DrawLine(0, y, canvas.width, y)
     else
@@ -304,15 +304,15 @@ function PixelVisionOS:DrawTitleBarMenuItem(canvas, option, bgColor2)
 
         if(option.key ~= nil) then
 
-            canvas:SetStroke({bgColor2}, 1, 1)
+            SetCanvasStroke(canvas, bgColor2 or bgColor, 1)
             if(bgColor2 ~= nil) then
-                canvas:SetPattern({bgColor2}, 1, 1)
+                SetCanvasPattern(canvas, {bgColor2}, 1, 1)
             end
 
             local tmpX = canvas.width - 4 - 13
             local tmpY = 1
 
-            canvas:DrawSquare(tmpX, tmpY, tmpX + 13, tmpY + 5, true)
+            CanvasDrawSquare(canvas, tmpX, tmpY, tmpX + 13, tmpY + 5, true)
 
             canvas:DrawText(("^" .. tostring(option.key)):upper(), tmpX + 3, tmpY - 1, "small", t2Color, - 4)
 
@@ -439,12 +439,12 @@ function PixelVisionOS:UpdateTitleBar(data, timeDelta)
 
     if(data.time > data.timeDelay) then
 
-        local newTimeStamp = data.debugTime == true and "08:00AM" or string.upper(os.date("%I:%M%p"))
+        local newTimeStamp = data.debugTime == true and "08:00AM" or string.upper(CurrentTime())
 
         if(newTimeStamp ~= data.lastTimeStamp) then
 
-            -- Clears the time tiles first
-            DrawSprites({ 0, 0, 0, 0}, 25, 0, 4, false, false, DrawMode.Tile)
+            -- Clear the time area first (drawing tile 0 no longer clears the tilemap cache)
+            DrawRect(200, 0, 32, 8, 0, DrawMode.TilemapCache)
 
             DrawText(newTimeStamp, 200, 1, DrawMode.TilemapCache, "medium", data.textColorOffset, - 4)
 
@@ -523,7 +523,7 @@ function PixelVisionOS:DrawTitleBar(data)
         offsetRight = ((#date * charWidth) + offsetRight)
 
         data.timeDrawArgs[1] = string.upper(date)
-        data.timeDrawArgs[2] = displayWidth - offsetRight,
+        data.timeDrawArgs[2] = displayWidth - offsetRight
 
         self.editorUI:NewDraw("DrawText", data.timeDrawArgs)
 

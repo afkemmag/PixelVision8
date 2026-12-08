@@ -136,7 +136,7 @@ function TilemapTool:TileProcessingComplete()
     pixelVisionOS:RemoveUI("ProgressUpdate")
 
     -- Rebuild the color picker cache
-    pixelVisionOS:RebuildTilePickerCache(self.tilePickerData)
+    pixelVisionOS:PreRenderMapLayer(self.tilePickerData, layerMode)
 
     -- Destroy the progress modal
     self.progressModal = nil
@@ -211,7 +211,7 @@ function TilemapTool:CompleteProcessTiles()
     pixelVisionOS:RemoveUI("ProgressUpdate")
 
     -- TODO need to see if this was invalidated or just re-draw the portion of the visible map
-    --pixelVisionOS:RebuildTilePickerCache(self.tilePickerData)
+    --pixelVisionOS:PreRenderMapLayer(self.tilePickerData, layerMode)
 
     self.progressModal = nil
 

@@ -232,7 +232,7 @@ function PixelVisionOS:DrawColorPickerColorItem(data, id)
   if(data.onDrawColor ~= nil) then 
     data.onDrawColor(data, id, x ,y)
   else
-    data.canvas.DrawSprites(emptycolor.spriteIDs, x, y, emptycolor.width, false, false)
+    CanvasDrawSprites(data.canvas, emptycolor.spriteIDs, x, y, emptycolor.width, false, false)
   end
 
 end
