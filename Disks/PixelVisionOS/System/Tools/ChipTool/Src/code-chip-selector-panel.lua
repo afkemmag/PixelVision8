@@ -209,7 +209,9 @@ function ChipEditorTool:OnSelectChip(value)
 
     for i = 1, #self.inputFields do
       if(self.inputFields[i].editing) then
-        editorUI:EditInputField(self.inputFields[i], false)
+        -- v1.0.18 called the undefined editorUI:EditInputField; EditTextEditor(data, false)
+        -- is the input field's own stop-editing path (see its "return" keymap).
+        editorUI:EditTextEditor(self.inputFields[i], false)
       end
     end
 
