@@ -22,7 +22,7 @@ public class ExampleDiskTests
     private static readonly string AppRoot = Path.Combine(AppContext.BaseDirectory, "Fixtures", "App");
     private static readonly WorkspacePath Game = WorkspacePath.Parse("/Game/");
     private static readonly WorkspacePath App = WorkspacePath.Parse("/App/");
-    private const int Frames = 64; // ~1s at 16ms: long enough to fire the examples' timers
+    private const int Frames = 64; // per phase: 64 x 16ms, then 64 x 250ms
 
     // Games that need services only the Desktop runner provides (LuaService: workspace, bios,
     // gameEditor, ...) cannot run headless. List them here with a reason; they are reported as
@@ -153,9 +153,11 @@ public class ExampleDiskTests
 
     private static void RunFrames(PixelVision engine)
     {
-        for (var i = 0; i < Frames; i++)
+        // 60fps frames first, then long frames so timers fire and scrolling examples reach
+        // the end of their tilemaps.
+        for (var i = 0; i < Frames * 2; i++)
         {
-            engine.Update(16);
+            engine.Update(i < Frames ? 16 : 250);
             engine.Draw();
         }
     }
@@ -164,7 +166,7 @@ public class ExampleDiskTests
     {
         var pixels = engine.DisplayChip.Pixels;
         Assert.True(pixels.Any(p => p != pixels[0]),
-            $"{game}: framebuffer is a single color ({pixels[0]}) after Init + {Frames} frames");
+            $"{game}: framebuffer is a single color ({pixels[0]}) after Init + {Frames * 2} frames");
     }
 
     private static Type Compile(string game, IEnumerable<string> files)
