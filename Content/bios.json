@@ -5,7 +5,7 @@
 	"CRT":"False",
 
 	"CreateWorkspace" : "True",
-	"WorkspaceDir" : "Games",
+	"WorkspaceDir" : "Workspace",
 	"LogFilePath": "/User/Log.txt",
 	"ScreenshotPath": "/User/Screenshots/",
 	"RecordingPath": "/User/Recordings/",
@@ -13,6 +13,7 @@
 	"BootTool": "/PixelVisionOS/Tools/BootTool/",
 	"LoadTool": "/PixelVisionOS/Tools/LoadTool/",
 	"ErrorTool": "/PixelVisionOS/Tools/ErrorTool/",
+	"AutoRun": "/PixelVisionOS/Tools/WorkspaceTool/",
 	
 	"FileDiskMounting": "True",
 	
