@@ -7,6 +7,7 @@ namespace PixelVision8.CompatibilityTests;
 
 // Real tool handlers, real PV8 dialect preprocessing, mocked boundary services.
 // No window, SDL polling, audio device, or GUI simulation is involved.
+[Collection("PixelVisionOS scripts")]
 public class AudioSettingsBehaviorTests
 {
     private static Script Load(string tool, string setup, params string[] files)
