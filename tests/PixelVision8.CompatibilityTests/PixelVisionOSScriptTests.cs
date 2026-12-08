@@ -10,6 +10,7 @@ namespace PixelVision8.CompatibilityTests;
 // ScriptLoaderUtil with the tool mounted at /Game and the OS libraries at /PixelVisionOS/Libs.
 // These tests follow every LoadScript() from each tool's code.lua through that same loader, so a
 // missing or misnamed script, or Lua that no longer compiles, fails here instead of at boot.
+[Collection("PixelVisionOS scripts")]
 public class PixelVisionOSScriptTests
 {
     private static readonly string OSRoot = Path.Combine(AppContext.BaseDirectory, "Fixtures", "PixelVisionOS");
