@@ -7,6 +7,7 @@ namespace PixelVision8.CompatibilityTests;
 
 // Execute shipped Lua through the real dialect loader. Only the services at the
 // UI/engine boundary are mocked: these are handler contracts, not GUI tests.
+[Collection("PixelVisionOS scripts")]
 public class ChipInfoBehaviorTests
 {
     private static Script Load(string tool, string setup, params string[] files)
