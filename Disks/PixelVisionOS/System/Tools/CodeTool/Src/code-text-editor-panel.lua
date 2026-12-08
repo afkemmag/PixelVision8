@@ -23,6 +23,13 @@ function TextTool:CreateEditorPanel()
     self.inputAreaData.wrap = false
     self.inputAreaData.editable = true
     self.inputAreaData.autoDeselect = false
+    -- The title bar dispatches Ctrl-X/C/V to this tool's menu handlers. The OS
+    -- also installs clipboard keymaps on every input area; running both in the
+    -- same frame cuts twice or pastes twice, depending on UI update order.
+    -- Keep a single owner without changing the shared editor for other tools.
+    self.inputAreaData.keymap["ctrl-x"] = function() end
+    self.inputAreaData.keymap["ctrl-c"] = function() end
+    self.inputAreaData.keymap["ctrl-v"] = function() end
     self.inputAreaData.colorize = self.codeMode
     
     if(self.codeMode == true) then

@@ -8,21 +8,25 @@
 	distributing is allowed.
 ]]--
 
-NewShortcut, SaveShortcut, CutShortcut, CopyShortcut, PasteShortcut = 3, 10, 6, 7, 8
+-- Menu positions (dividers count): About 1, Cut 3, Copy 4, Paste 5, Save 7 (10 in code mode)
+SaveShortcut, CutShortcut, CopyShortcut, PasteShortcut = 7, 3, 4, 5
 
 function TextTool:CreateDropDownMenu()
 
+    SaveShortcut = self.codeMode == true and 10 or 7
+
+    -- New and Rename were never implemented in v1.0.18 (both pointed at undefined
+    -- handlers); creating and renaming files is done in Workspace Explorer.
     local menuOptions =
     {
         -- About ID 1
         {name = "About", action = function() pixelVisionOS:ShowAboutModal(self.toolName) end, toolTip = "Learn about PV8."},
         {divider = true},
-        {name = "New", action = function() self:NewFile() end, enabled = false, key = Keys.N, toolTip = "Create a new text file."}, -- Reset all the values
-        {name = "Rename", action = function() self:RenameFile() end, enabled = false, key = Keys.N, toolTip = "Create a new text file."}, -- Reset all the values
-        {divider = true},
-        {name = "Cut", action = function() self:OnCutText() end, enabled = false, key = Keys.X, toolTip = "Cut the currently selected text."}, -- Reset all the values
-        {name = "Copy", action = function() self:OnCopyText() end, enabled = false, key = Keys.C, toolTip = "Copy the currently selected text."}, -- Reset all the values
-        {name = "Paste", action = function() self:OnPasteColor() end, enabled = false, key = Keys.V, toolTip = "Paste the last copied text."}, -- Reset all the values
+        {name = "Cut", action = function() self:OnCutText() end, key = Keys.X, toolTip = "Cut the currently selected text."},
+        {name = "Copy", action = function() self:OnCopyText() end, key = Keys.C, toolTip = "Copy the currently selected text."},
+        -- The system clipboard can change outside the tool; let the handler
+        -- safely ignore an empty clipboard rather than disabling Ctrl-V at boot.
+        {name = "Paste", action = function() self:OnPasteText() end, key = Keys.V, toolTip = "Paste the last copied text."},
     }
 
     if(self.codeMode == true) then
@@ -31,7 +35,6 @@ function TextTool:CreateDropDownMenu()
         table.insert(menuOptions, {name = "Toggle Lines", action = function() self:ToggleLineNumbers() end, key = Keys.L, toolTip = "Toggle the line numbers for the editor."})
         table.insert(menuOptions, {name = "Run Game", action = function() self:OnRunGame() end, key = Keys.R, toolTip = "Run the code for this game."})
 
-        SaveShortcut = SaveShortcut + 3
     end
 
     -- Add the last part of the menu options

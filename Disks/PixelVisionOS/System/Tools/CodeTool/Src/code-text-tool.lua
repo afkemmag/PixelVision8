@@ -14,6 +14,7 @@ TextTool.__index = TextTool
 
 LoadScript("code-text-drop-down-menu")
 LoadScript("code-text-editor-panel")
+LoadScript("code-text-clipboard")
 
 function CreateTool()
   return TextTool:Init()
