@@ -35,12 +35,16 @@ function SFXTool:CreateDropDownMenu()
 end
 
 function SFXTool:OnNewSound()
-  gameEditor:NewSound(CurrentSoundID())
+  local id = self:CurrentSoundID()
+
+  pixelVisionOS:BeginUndo(self)
+  gameEditor:NewSound(id)
+  pixelVisionOS:EndUndo(self)
 
   -- Reload the sound
-  LoadSound(CurrentSoundID())
+  self:LoadSound(id)
 
-  InvalidateData()
+  self:InvalidateData()
 end
 
 function SFXTool:OnSave()
