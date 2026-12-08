@@ -89,11 +89,12 @@ function Init()
   map.grid.col = math.ceil(Display().X / map.grid.size)
   map.grid.rows = math.ceil(Display().Y / map.grid.size)
 
-  print(TilemapSize( ).X /2 - map.grid.col)
+  -- TilemapSize() is in pixels, so divide by the grid size to get the number of grid cells
+  print(TilemapSize( ).X / map.grid.size - map.grid.col)
 
   -- reset map values
   map.bounds.min = 1
-  map.bounds.max = TilemapSize( ).X /2 - map.grid.col
+  map.bounds.max = TilemapSize( ).X / map.grid.size - map.grid.col
   map.scrollY = 0
   map.scrollPos.col = 0
   map.scrollPos.row = 0
@@ -173,7 +174,7 @@ function Draw()
   DrawMetaSprite(anim.frames[player.dir][anim.frame], player.x, player.y, player.flipH, false)
   
   if(message ~= "") then
-    DrawText(message, 8, 0, "message-font", 15, -4)
+    DrawText(message, 8, 0, DrawMode.Sprite, "message-font", 15, -4)
   end
 end
 
@@ -192,6 +193,10 @@ function movePlayer(col, row)
     nextCol = map.bounds.max-1
     nextScrollPos.col = nextScrollPos.col + col
   end
+
+  -- DrawTilemap() does not wrap, so keep the scroll position inside the tilemap
+  -- (TilemapSize() and Display() are both in pixels)
+  nextScrollPos.col = Clamp(nextScrollPos.col, 0, math.floor((TilemapSize().X - Display().X) / map.grid.size))
 
   -- test the vertical boundary
   if(nextRow < 0) then

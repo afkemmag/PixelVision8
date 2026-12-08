@@ -25,7 +25,9 @@ local max = 3
 local paletteID = 0
 
 -- Store  the tilemap dimensions
-local mapSize = TilemapSize()
+-- TilemapSize() returns the size in pixels, so convert it to columns and rows
+local tileSize = SpriteSize()
+local mapSize = NewPoint(TilemapSize().x / tileSize.x, TilemapSize().y / tileSize.y)
 local totalTiles = mapSize.x * mapSize.y
 
 function Init()

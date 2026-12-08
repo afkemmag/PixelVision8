@@ -13,11 +13,16 @@
 
 local speed = 5
 local nextPos = 0
+local maxScroll = 0
 
 function Init()
   
   -- Change bg color
   BackgroundColor(2)
+
+  -- DrawTilemap() does not wrap around the edge of the tilemap, so work out how far
+  -- the view can scroll (TilemapSize() and Display() are both in pixels)
+  maxScroll = TilemapSize().x - Display().x
 
 end
 
@@ -25,6 +30,11 @@ function Update(timeDelta)
 
   -- Calculate the next position
   nextPos = nextPos + (speed * (timeDelta / 100))
+
+  -- Loop back to the start once the view reaches the end of the tilemap
+  if(nextPos > maxScroll) then
+    nextPos = 0
+  end
 
   -- Update the scroll position
   ScrollPosition(nextPos)

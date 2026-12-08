@@ -18,7 +18,8 @@ local nextPos = 0
 local screenWidth = Display().x
 
 -- We need total columns in the tilemap and multiply that by the sprite size to get the full width
-local mapWidth = TilemapSize().x * SpriteSize().x
+-- (TilemapSize() already returns the size in pixels)
+local mapWidth = TilemapSize().x
 
 function Init()
   
@@ -32,8 +33,8 @@ function Update(timeDelta)
   -- We need to text if the next position plus the screen width is less than the map's width
   if(nextPos + screenWidth < mapWidth) then
 
-    -- Calculate the next position
-    nextPos = nextPos + (speed * (timeDelta / 100))
+    -- Calculate the next position without scrolling past the end of the map
+    nextPos = math.min(nextPos + (speed * (timeDelta / 100)), mapWidth - screenWidth)
 
     -- Update the scroll position
     ScrollPosition(nextPos)

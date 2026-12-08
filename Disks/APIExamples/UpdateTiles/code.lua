@@ -25,7 +25,9 @@ local max = 3
 local paletteID = 0
 
 -- Loop through all of the tiles and find the ones that have sprites
-local mapSize = TilemapSize()
+-- TilemapSize() returns the size in pixels, so convert it to columns and rows
+local tileSize = SpriteSize()
+local mapSize = NewPoint(TilemapSize().x / tileSize.x, TilemapSize().y / tileSize.y)
 local totalTiles = mapSize.x * mapSize.y
 
 -- Store all of the tiles that should be updated
@@ -49,8 +51,9 @@ function Init()
     -- Check to see if the tile has a sprite
     if(Tile(pos.x, pos.y).SpriteId > - 1) then
 
-      -- Save the tile index value
-      table.insert(tileIDs, index)
+      -- Save the tile index value. UpdateTiles() converts ids back to a column,row
+      -- position using TilemapSize().x as the row width, so index with that width.
+      table.insert(tileIDs, CalculateIndex(pos.x, pos.y, TilemapSize().x))
 
     end
   end
