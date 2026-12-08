@@ -18,7 +18,6 @@
 function PixelVisionOS:CreateTitleBar(x, y, title)
 
     local data = {} -- our new object
-    print("HELLO WORLD")
     data.pos = {
         x = x or 0,
         y = y or 0

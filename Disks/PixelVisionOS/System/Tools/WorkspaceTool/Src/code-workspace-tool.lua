@@ -12,7 +12,6 @@ LoadScript("code-drop-down-menu")
 LoadScript("code-icon-button")
 LoadScript("code-process-file-actions")
 LoadScript("code-file-actions")
-LoadScript("code-export")
 
 function WorkspaceTool:Init()
 
