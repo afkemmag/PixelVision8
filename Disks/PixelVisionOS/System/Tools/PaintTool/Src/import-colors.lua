@@ -166,10 +166,10 @@ function PaintTool:OnImportColors(path)
       tmpColorIndex = i-1
   
       -- Test to see if the color is after the colorOffset
-      if(i > self.colorOffset) then
+      if(i >= self.colorOffset) then
         
         -- Map the index back to the image's colors
-        tmpRefIndex = i - self.colorOffset
+        tmpRefIndex = i - self.colorOffset + 1
   
         -- Set the new color from the image or to the default mask
         Color(tmpColorIndex, tmpRefIndex <= #colors and colors[tmpRefIndex] or MaskColor())
@@ -186,7 +186,7 @@ function PaintTool:OnImportColors(path)
     
     local systemColors = {}
 
-    for i = 1, self.colorOffset do
+    for i = 1, self.colorOffset - 1 do
       table.insert(systemColors, Color(i-1))
     end
 
@@ -199,7 +199,7 @@ function PaintTool:OnImportColors(path)
     local colors = {}
 
     -- Read colors from memory
-    for i = self.colorOffset, 256 do
+    for i = self.colorOffset, 255 do
       table.insert(colors, Color( i))
     end
     
@@ -267,4 +267,59 @@ function PaintTool:OnImportColors(path)
 
     return uniqueColors
       
+  end
+
+  -- SaveImage writes raw pixel p with colors[p + 1] and ReadImage loads palette index 0 as the mask.
+  -- v1.0.18 saved with UniqueColors(), which drops the mask, so every pixel came back one color later
+  -- (transparent turned into the first color). These build palettes that round-trip.
+
+  -- Image layer: raw pixel p is displayed as Color(colorOffset - 1 + p) and pixel 0 is the mask
+  function PaintTool:ImagePalette(pixels)
+
+    local first = self.colorOffset - 1
+    local maskHex = MaskColor()
+
+    -- Keep every slot up to the last real color (unused slots are padded with the mask color)
+    local total = 1
+
+    for i = 1, 255 - first do
+      if(Color(first + i) ~= maskHex) then
+        total = i + 1
+      end
+    end
+
+    -- Never let a pixel index past the palette (the exporter would read out of range)
+    for i = 1, #pixels do
+      if(pixels[i] + 1 > total) then
+        total = pixels[i] + 1
+      end
+    end
+
+    local palette = {maskHex}
+
+    for i = 1, total - 1 do
+      palette[i + 1] = Color(first + i)
+    end
+
+    return palette
+
+  end
+
+  -- Pixels read with ReadImage(path, mask, colors): rebuild ReadImage's list (mask moved to index 0)
+  function PaintTool:MaskedPalette(colors)
+
+    local maskHex = MaskColor()
+    local palette = {maskHex}
+    local maskFound = false
+
+    for i = 1, #colors do
+      if(maskFound == false and colors[i] == maskHex) then
+        maskFound = true
+      else
+        table.insert(palette, colors[i])
+      end
+    end
+
+    return palette
+
   end

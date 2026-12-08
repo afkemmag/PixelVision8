@@ -494,9 +494,9 @@ function PaintTool:DrawCanvasPanel()
     -- Check if we need to fill the area below the selection
     if(self.fillRect == true) then
         
-      for i = 1, #self.selectedPixelData.Pixels do
-        self.selectedPixelData.Pixels[i] = self.fillRectColor
-      end
+      -- v1.0.18 assigned into the table copy returned by Canvas.Pixels, so the selection never changed.
+      -- fillRectColor is a palette index like brushColor; CanvasColor converts it to a raw canvas pixel.
+      self.selectedPixelData:Fill(CanvasColor(self.fillRectColor))
       
       self.fillRect = false
 
@@ -517,7 +517,7 @@ function PaintTool:DrawCanvasPanel()
           -- Check to see if the selection is ignoring transparency
           if(self.selectionUsesMaskColor == true) then
       
-            srcCanvas:Clear(-1, self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height)
+            srcCanvas:Fill(-1, self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height) -- Canvas:Clear() takes no rect and wiped the whole layer
       
           end
           
@@ -553,7 +553,7 @@ function PaintTool:DrawCanvasPanel()
         if(self.clearArea == true) then
 
           -- If the area wasn't being filled, clear it with the mask color
-          srcCanvas:Clear(-1, self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height)
+          srcCanvas:Fill(-1, self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height) -- Canvas:Clear() takes no rect and wiped the whole layer
 
           -- TODO should we use the mask color here?
           
@@ -629,7 +629,9 @@ function PaintTool:DrawCanvasPanel()
 
     -- Only draw the flag layer when we need to
     if(self.pickerMode == FlagMode) then
-      self.flagLayerCanvas:DrawPixels(self.viewportRect.X, self.viewportRect.Y, DrawMode.TilemapCache, self.scale, self.colorOffset, 0, self.scaledViewport)
+      -- Flag pixels use the tool's system colors like the flag picker (drawn with colorOffset 0); v1.0.18
+      -- shifted them by the image colorOffset, painting flags in unrelated image colors
+      self.flagLayerCanvas:DrawPixels(self.viewportRect.X, self.viewportRect.Y, DrawMode.TilemapCache, self.scale, 0, 0, self.scaledViewport)
     end
 
     -- Only draw the temp layer when we need to
@@ -1083,13 +1085,15 @@ function PaintTool:DrawOnCanvas(mousePos)
 
           else
 
-            local colorOffset = 0
-
+            -- v1.0.18 passed false as maskId (MoonSharp cannot convert bool to int, so painting in sprite or flag
+            -- mode threw) and erased by merging a mask-colored brush with an offset that only worked in flag mode.
             if(self.tool == "eraser") then
-              colorOffset = self.pickerMode == FlagMode and -self.colorOffset or 0
+              -- Clear the brush-sized cell to transparent
+              targetCanvas:Fill(-1, self.startPos.x, self.startPos.y, self.brushCanvas.Width, self.brushCanvas.Height)
+            else
+              -- Stamp the whole sprite/flag cell (maskId -1 copies transparent pixels too)
+              targetCanvas:MergePixels(self.startPos.x, self.startPos.y, self.brushCanvas.Width, self.brushCanvas.Height, self.brushCanvas:GetPixels(), false, false, 0, -1)
             end
-     
-            targetCanvas:MergePixels(self.startPos.x, self.startPos.y, self.brushCanvas.Width, self.brushCanvas.Height, self.brushCanvas:GetPixels(), false, false, colorOffset, false)
 
           end
 
@@ -1244,14 +1248,19 @@ function PaintTool:DrawOnCanvas(mousePos)
           -- Save reference to the previous color
           local oldColor = self.overColor
           
-          -- Save the new color under the mouse 
-          self.overColor = self.imageLayerCanvas:ReadPixelAt(mousePos.x, mousePos.y)
+          -- ReadPixelAt only guards the end of the canvas; a negative index (drag left/above the image) throws
+          if(mousePos.x >= 0 and mousePos.y >= 0 and mousePos.x < self.imageLayerCanvas.Width and mousePos.y < self.imageLayerCanvas.Height) then
 
+            -- Save the new color under the mouse
+            self.overColor = self.imageLayerCanvas:ReadPixelAt(mousePos.x, mousePos.y)
 
-          if(oldColor ~= self.overColor) then
+            if(oldColor ~= self.overColor) then
 
-            -- Select the color and offset by 1 to account for the mask color in the first position
-            self:OnPickerSelection(self.overColor + 1)
+              -- The pen writes raw pixel = picker index (SetCanvasStroke(selectedId - 1)), so select the raw value;
+              -- v1.0.18 added 1 here and picked the neighbouring swatch
+              self:OnPickerSelection(self.overColor)
+
+            end
 
           end
           
@@ -1334,7 +1343,7 @@ function PaintTool:InvalidateBackground()
       print("test",self.backgroundColorId, self.colorOffset)
 
       -- Raw canvas pixel: drawn with colorOffset 0, it shows palette color backgroundColorId + colorOffset - 1,
-      -- the same color the picker shows for backgroundColorId (colorOffset already includes IndexColors' +1)
+      -- the same color the picker shows for backgroundColorId (colorOffset includes the raw-pixel shift)
       self.backgroundLayerCanvas:Fill(self.backgroundColorId + self.colorOffset)
 
       pixelVisionOS:EnableMenuItemByName("BG Color", true)

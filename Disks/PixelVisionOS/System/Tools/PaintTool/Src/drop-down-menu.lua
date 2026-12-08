@@ -257,7 +257,7 @@ function PaintTool:ExportColors(dest)
   local image = NewImage(8, 32, colorIndexes, self:GameColors())
 
   -- Save image to the workspace
-  SaveImage(dest, image, Color( self.maskColor ))
+  SaveImage(dest, image)
 
   -- Display a message that the save was successful
   pixelVisionOS:DisplayMessage("Saving a new '".. dest.EntityName .. "' file.")
@@ -400,15 +400,18 @@ function PaintTool:ExportSprites(dest)
 
   local maskColor = Color( self.maskColor )
 
+  -- Picker sprite pixels are raw image pixels + colorOffset (drawn with colorOffset 0), so palette index k
+  -- must hold Color(k - 1); v1.0.18 used Color(k) and exported every sprite one color off.
+  -- Raw 256 is the last supported pixel (Color(255)), so include exactly one extra mask slot.
   local systemColors = {}
 
-  for i = 1, 256 do
-    table.insert(systemColors, i < self.colorOffset and maskColor or Color(i-1))
+  for i = 1, 257 do
+    table.insert(systemColors, (i - 1) < self.colorOffset and maskColor or Color(i - 2))
   end
 
   local spritesImage = NewImage(self.spriteCanvas.Width, self.spriteCanvas.Height, self.spriteCanvas.Pixels, systemColors)
 
-  SaveImage(dest, spritesImage, maskColor)
+  SaveImage(dest, spritesImage)
 
   -- Display a message that the save was successful
   pixelVisionOS:DisplayMessage("Saving a new '".. dest.EntityName .. "' file.")
@@ -453,11 +456,11 @@ end
 
 function PaintTool:ExportFlags(dest)
 
-  local maskColor = Color( self.maskColor )
+  -- Flag picker pixels come from ReadImage(flags.png, mask, SystemColors()) or flag sprites; both map raw
+  -- pixel p to Color(p - 1), which is the masked system palette (v1.0.18 dropped the mask slot)
+  local flagSpriteImage = NewImage(self.flagCanvas.Width, self.flagCanvas.Height, self.flagCanvas.Pixels, self:MaskedPalette(self:SystemColors()))
 
-  local flagSpriteImage = NewImage(self.flagCanvas.Width, self.flagCanvas.Height, self.flagCanvas.Pixels, self:SystemColors())
-
-  SaveImage(dest, flagSpriteImage, maskColor)
+  SaveImage(dest, flagSpriteImage)
 
   -- Display a message that the save was successful
   pixelVisionOS:DisplayMessage("Saving a new '".. dest.EntityName .. "' file.")
@@ -469,7 +472,7 @@ function PaintTool:Delete()
   local srcCanvas = self.pickerMode == FlagMode and self.flagLayerCanvas or self.imageLayerCanvas
 
   -- TODO this needs to look at the right canvas based on the mode (image vs flag)
-  srcCanvas:Clear(-1, self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height )
+  srcCanvas:Fill(-1, self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height ) -- Canvas:Clear() takes no rect and wiped the whole layer
       
   -- Clear the select pixel data so it doesn't get saved back to the canvas
   self.selectedPixelData = nil
@@ -483,11 +486,8 @@ function PaintTool:Copy()
   -- cut pixel data from selection and clear pixels
   -- local pixelData = self.imageLayerCanvas:GetPixels(self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height)
 
-  local tmpPixels = ""
-
-  for i = 1, #self.selectedPixelData.Pixels do
-    tmpPixels = tmpPixels .. self.selectedPixelData.Pixels[i] .. ","
-  end
+  -- Pixels returns a copy; fetch it once, rather than copying the whole selection for every pixel.
+  local tmpPixels = table.concat(self.selectedPixelData:GetPixels(), ",")
 
   -- TODO should save mode
   -- Convert to a string
@@ -558,11 +558,15 @@ function PaintTool:Paste()
 
     end
 
-    self.selectedPixelData = NewCanvas( self.selectRect.Width, self.selectRect.Height)
+    -- v1.0.18 indexed the pixel string and assigned into the table copy returned by Canvas.Pixels,
+    -- so pasted selections were always empty; build the canvas from the parsed pixels instead
+    local pixels = {}
 
     for i = 1, total do
-      self.selectedPixelData.Pixels[i-1] = tonumber(test[i])
+      pixels[i] = tonumber(tmpPixels[i]) or 0
     end
+
+    self.selectedPixelData = NewCanvas( self.selectRect.Width, self.selectRect.Height, pixels)
   
     -- self:ClampSelectionToBounds()
     
@@ -838,7 +842,7 @@ function PaintTool:OnEditColor(colorId)
   pixelVisionOS:RemoveUI("OnUpdateToolbar")
 
   -- Get the color Id from what is passed in or the picker
-  colorId = colorId or self.currentState.selectedId  + self.colorOffset
+  colorId = colorId or self.currentState.selectedId + self.colorOffset - 1
 
   -- Read the color HEX from memory before editing using the color offset
   local currentColor = Color(colorId)
@@ -881,7 +885,7 @@ function PaintTool:SetFillColor()
   -- TODO need to wire this up
   -- print("Change outline color")
 
-  self.fillColor = self.currentState.selectedId
+  self.fillColor = self.currentState.selectedId - 1
 
 end
 

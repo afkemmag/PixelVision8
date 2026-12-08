@@ -22,18 +22,21 @@ function PaintTool:IndexColors()
     local uniqueIds = {}
 
     -- Loop through all of the colors and pull out the unique colors
-    for i = self.colorOffset, 255 do
+    for i = self.colorOffset - 1, 255 do
         
         -- Get the color stating at the colorOffset
         local tmpColor = Color(i)
 
         -- Make sure it is not transparent
-        if(table.indexOf(uniqueColors, tmpColor) == -1) then
+        -- Keep palette positions, including duplicate colors: picker IDs are raw image pixels.
+        if(i == self.colorOffset - 1 or tmpColor ~= MaskColor()) then
             
-            table.insert(uniqueColors, tmpColor)
+            for slot = self.colorOffset - 1 + #uniqueIds, i do
+                table.insert(uniqueIds, slot)
+            end
             
             -- Add to the unique color table
-            table.insert(uniqueIds, i)
+            table.insert(uniqueColors, tmpColor)
 
         end
 
@@ -72,8 +75,7 @@ function PaintTool:IndexColors()
 
     self:IndexColors()
 
-    -- TODO need to look into a better way of doing this since it's hacky
-    self.colorOffset = self.colorOffset + 1
+    -- colorOffset is fixed; rebuilding the picker must not shift the image palette.
 
 end
 

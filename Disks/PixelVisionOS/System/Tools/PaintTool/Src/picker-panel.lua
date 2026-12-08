@@ -30,6 +30,14 @@ function PaintTool:CreatePickerPanel()
     
     self.currentCanvas = nil
 
+    -- Transparent 8x8 cell (raw canvas pixel 0) used to pad the flag picker. v1.0.18 never defined it,
+    -- so opening flag mode handed nil to Canvas:SetPixels / SetPattern and threw.
+    self.emptyPatternPixelData = {}
+
+    for i = 1, 64 do
+        self.emptyPatternPixelData[i] = 0
+    end
+
     self.totalPages = 0
     self.currentPage = 0
 
@@ -298,7 +306,7 @@ function PaintTool:DrawPickerPanel()
 
         
         if(self.fillColor > -1 and self.fill == true) then
-            pos = CalculatePosition( self.fillColor, 16 )
+            pos = CalculatePosition( self.fillColor + 1, 16 )
 
             DrawMetaSprite( "iconfill", (pos.X * 8) + self.pickerPanelRect.X, (pos.Y * 8) + self.pickerPanelRect.Y, false, false, DrawMode.SpriteAbove )
         end
@@ -348,7 +356,7 @@ function PaintTool:ChangeMode(value)
     elseif(self.pickerMode == FlagMode) then
 
         if(self.flagCanvas == nil) then
-            self.flagCanvas = NewCanvas(128, 16)
+            self.flagCanvas = NewCanvas(128, 128) -- up to 256 flag cells, not just the first 32
         end
 
         self.currentCanvas = self.flagCanvas
@@ -368,7 +376,7 @@ function PaintTool:ChangeMode(value)
     end
 
     -- TODO This should just be calculated by the picker
-    self.totalPages = math.ceil(self.currentState.pickerTotal / 16) - 1
+    self.totalPages = math.max(0, math.ceil(self.currentState.pickerTotal / 32) - 1)
 
     -- Select the last picker state
     self:OnPickerSelection(self.currentState.selectedId)
@@ -387,7 +395,7 @@ end
 
 function PaintTool:OnPickerSelection(value)
 
-    value = Clamp(value, 0, self.currentState.pickerTotal)
+    value = Clamp(value, 0, math.max(0, self.currentState.pickerTotal - 1))
 
     -- Test to see if the selection has changed
     if(self.currentState.selectedPos.id ~= value) then
@@ -401,7 +409,7 @@ function PaintTool:OnPickerSelection(value)
         self.currentState.selectedId = value
 
         -- Cache the selected position
-        self.currentState.selectedPos.id = self.currentState.selectedPosId
+        self.currentState.selectedPos.id = value
         self.currentState.selectedPos.X = self.currentState.selectedPos.pos.X * 8
         self.currentState.selectedPos.Y = (self.currentState.selectedPos.pos.Y - self.currentState.selectedPos.page * 2) * 8
 
@@ -439,16 +447,16 @@ function PaintTool:RebuildBrushPreview()
         -- We play with the color offset here to account for transparency in the brush. So the offset is -1
 
         -- Set the brush color based on the current color selection or to the mask color if we are using the eraser
-        self.brushColor = self.tool == "eraser" and self.maskColor or self.currentState.selectedId - 1
+        self.brushColor = self.tool == "eraser" and -1 or self.currentState.selectedId - 1
         
         -- Clear the entire brush
         self.brushCanvas:Clear()
 
         -- Fill the brush with the brush color based on the stroke size
-        self.brushCanvas:Fill(self.brushColor + 2, 0, 0, self.defaultStrokeWidth, self.defaultStrokeWidth)
+        self.brushCanvas:Fill(CanvasColor(self.brushColor), 0, 0, self.defaultStrokeWidth, self.defaultStrokeWidth)
 
         
-        self.brushColorOffset = self.colorOffset - 1
+        self.brushColorOffset = self.colorOffset
 
         editorUI:Enable(self.toolButtons[self.shapeTools], true)
         editorUI:Enable(self.toolButtons[self.fillTools], true)
@@ -465,7 +473,7 @@ function PaintTool:RebuildBrushPreview()
     if(self.tool == "eraser") then
         
         -- Clear the brush canvas with the mask color
-        self.brushCanvas:Fill(self.maskColor)
+        self.brushCanvas:Fill(0)
 
     else
 

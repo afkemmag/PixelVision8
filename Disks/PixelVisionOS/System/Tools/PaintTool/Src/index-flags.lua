@@ -26,9 +26,9 @@ function PaintTool:IndexFlags()
 
         -- print("size", columns, rows)
 
-        self.currentState.pickerTotal = columns * rows
+        self.currentState.pickerTotal = math.min(columns * rows, 256)
 
-        local totalFlags = math.max(32, math.min(self.currentState.pickerTotal, 255))
+        local totalFlags = math.max(32, self.currentState.pickerTotal)
 
         -- print("total flags", totalFlags)
 
@@ -54,7 +54,8 @@ function PaintTool:IndexFlags()
     else
 
         SetCanvasStroke(self.currentCanvas, -1, 0)
-        SetCanvasPattern(self.currentCanvas, self.emptyPatternPixelData, 8, 8)
+        -- emptyPatternPixelData holds raw pixels; pass the matching palette value (-1 = transparent)
+        SetCanvasPattern(self.currentCanvas, {-1}, 1, 1)
 
         for i = 1, 32  do
 
@@ -88,7 +89,9 @@ function PaintTool:IndexFlags()
         
         self.flagLayerCanvas.Clear()
 
-        self.flagLayerCanvas.SetPixels(pixels)
+        -- Canvas:SetPixels(pixels) silently ignores data that is not exactly canvas-sized, so place the
+        -- (possibly smaller) flag map block explicitly
+        self.flagLayerCanvas.SetPixels(0, 0, width, height, pixels)
 
         self.flagImage = nil
 

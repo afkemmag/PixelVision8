@@ -61,7 +61,7 @@ function PaintTool:Init()
         },
         colorsPath = "",
         -- Set the color offset after the tool's default colors + 1 for the mask
-        colorOffset = 16,
+        colorOffset = 17, -- raw image pixel 0 maps to the mask in palette slot 16
         -- Save the default bg color so we don't have to keep calling it the loop below
         defaultMaskColor = MaskColor(),
         -- Save the total colors so we don't have to keep recalculating this later on
@@ -76,7 +76,7 @@ function PaintTool:Init()
     end
 
     -- Set the mask color to the color offset - 1
-    _paintTool.maskColor = _paintTool.colorOffset -- TODO modified this to be the same as the color offset
+    _paintTool.maskColor = _paintTool.colorOffset - 1
 
     -- Set the mask to the tool's default mask color
     Color(_paintTool.maskColor, _paintTool.defaultMaskColor)
@@ -226,26 +226,18 @@ end
 function PaintTool:OnSave()
 
   local filePath = NewWorkspacePath(self.targetFile)
-  local image = NewImage(self.imageLayerCanvas.Width, self.imageLayerCanvas.Height, self.imageLayerCanvas.GetPixels(), self:UniqueColors())
+  local pixels = self.imageLayerCanvas:GetPixels()
+  local image = NewImage(self.imageLayerCanvas.Width, self.imageLayerCanvas.Height, pixels, self:ImagePalette(pixels))
 
-  print("Mask Color", Color(self.maskColor))
-
-  SaveImage(
-    filePath,
-    image,
-    Color(self.maskColor)
-  )
+  -- SaveImage(path, image): the current engine takes no mask argument (index 0 of the palette is the mask)
+  SaveImage(filePath, image)
 
   -- Save the flag layer
   if(self.flagCanvas ~= nil) then
 
-    local flagImage = NewImage(self.flagLayerCanvas.Width, self.flagLayerCanvas.Height, self.flagLayerCanvas.GetPixels(), self:SystemColors())
+    local flagImage = NewImage(self.flagLayerCanvas.Width, self.flagLayerCanvas.Height, self.flagLayerCanvas:GetPixels(), self:MaskedPalette(self:SystemColors()))
 
-    SaveImage(
-      filePath.ChangeExtension(".flags.png"),
-      flagImage,
-      Color(self.maskColor)
-    )
+    SaveImage(filePath.ChangeExtension(".flags.png"), flagImage)
 
     -- TODO should save the flags.png as well?
 
