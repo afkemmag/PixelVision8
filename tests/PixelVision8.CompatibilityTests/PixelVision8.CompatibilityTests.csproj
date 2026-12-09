@@ -19,5 +19,22 @@
           Link="Fixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Effects/*.fx;../../Content/Effects/*.mgfxo"
           Link="Fixtures/Effects/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Disks/PixelVisionOS/System/**/*.lua"
+          Link="Fixtures/PixelVisionOS/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Disks/PixelVisionOS/System/Tools/TilemapTool/*.png;../../Disks/PixelVisionOS/System/Tools/TilemapTool/*.json"
+          Link="Fixtures/PixelVisionOS/Tools/TilemapTool/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Content/PixelVisionOS/Tools/**/*.lua"
+          Link="Fixtures/PixelVisionOS/Tools/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../Docs/quick-start.md" Link="Fixtures/quick-start.md" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Example disks restored from v1.0.18 (ExampleDiskTests) and the runner's default fonts/flags. -->
+    <None Include="../../Disks/APIExamples/**/*" Link="Fixtures/Disks/APIExamples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Disks/ArtPacks/**/*" Link="Fixtures/Disks/ArtPacks/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Disks/Demoscene/**/*" Link="Fixtures/Disks/Demoscene/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Disks/Games/**/*" Link="Fixtures/Disks/Games/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Disks/TinyCard/**/*" Link="Fixtures/Disks/TinyCard/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Content/Fonts/*" Link="Fixtures/App/Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Content/Sprites/*" Link="Fixtures/App/Sprites/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

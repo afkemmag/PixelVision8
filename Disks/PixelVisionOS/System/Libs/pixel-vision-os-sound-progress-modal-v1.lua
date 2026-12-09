@@ -54,21 +54,21 @@ function ProgressModal:Open()
     -- TODO need to fix this drawing
 
     -- Draw the black background
-    self.canvas:SetStroke(5, 1)
-    self.canvas:SetPattern({0}, 1, 1)
-    self.canvas:DrawRectangle(0, 0, self.canvas.width - 1, self.canvas.height - 1, true)
+    SetCanvasStroke(self.canvas, 5, 1)
+    SetCanvasPattern(self.canvas, {0}, 1, 1)
+    self.canvas:DrawRectangle(0, 0, self.canvas.width, self.canvas.height, true)
 
     -- Draw the brown background
-    self.canvas:SetStroke(12, 1)
-    self.canvas:SetPattern({11}, 1, 1)
-    self.canvas:DrawRectangle(3, 9, self.canvas.width - 4, self.canvas.height - 4, true)
+    SetCanvasStroke(self.canvas, 12, 1)
+    SetCanvasPattern(self.canvas, {11}, 1, 1)
+    self.canvas:DrawRectangle(3, 9, self.canvas.width - 6, self.canvas.height - 12, true)
 
     local tmpX = (self.canvas.width - (#self.title * 4)) * .5
 
     self.canvas:DrawText(self.title:upper(), tmpX, 1, "small", 15, - 4)
 
     -- draw highlight stroke
-    self.canvas:SetStroke(15, 1)
+    SetCanvasStroke(self.canvas, 15, 1)
     self.canvas:DrawLine(3, 9, self.canvas.width - 5, 9)
     self.canvas:DrawLine(3, 9, 3, self.canvas.height - 5)
 
@@ -99,7 +99,7 @@ function ProgressModal:UpdateMessage(message, percent)
   local startY = 16
 
   -- Clear the canvas where we are going to redraw the text
-  self.canvas:Clear(11, startX, startY, self.canvas.width - 16, (total - 1) * 8)
+  self.canvas:Fill(CanvasColor(11), startX, startY, self.canvas.width - 16, (total - 1) * 8)
 
   -- We want to render the text from the bottom of the screen so we offset it and loop backwards.
   for i = 1, total do
@@ -110,7 +110,7 @@ function ProgressModal:UpdateMessage(message, percent)
 
   startY = startY + 4 + 8
   -- Background
-  self.canvas:Clear(0, startX, startY + 8, width, 8)
+  self.canvas:Fill(CanvasColor(0), startX, startY + 8, width, 8)
 
   if(percent > 1 ) then
     percent = 1
@@ -119,7 +119,7 @@ function ProgressModal:UpdateMessage(message, percent)
   width = width * percent
 
   -- Progress
-  self.canvas:Clear(6, startX + 1, startY + 9, width - 2, 6)
+  self.canvas:Fill(CanvasColor(6), startX + 1, startY + 9, width - 2, 6)
 
 
   self.canvas:DrawPixels(self.rect.x, self.rect.y, DrawMode.TilemapCache)

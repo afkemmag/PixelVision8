@@ -204,8 +204,8 @@ function PixelVisionOS:CreateIconButtonStates(data, spriteName, text, bgColor)
                     if(textColor == 15) then
 
                         -- Set the background color to black since the text is white
-                        canvas:SetStroke(0, 1)
-                        canvas:SetPattern({0}, 1, 1)
+                        SetCanvasStroke(canvas, 0, 1)
+                        SetCanvasPattern(canvas, {0}, 1, 1)
 
                         canvas:DrawRectangle(x - 1, y + 1, (#line * 4) + 2,  8, true)
 

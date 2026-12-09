@@ -121,13 +121,13 @@ end
 function PixelVisionOS:CreateModalChrome(canvas, title, messageLines)
 
   -- Draw the black background
-  canvas:SetStroke(5, 1)
-  canvas:SetPattern({0}, 1, 1)
+  SetCanvasStroke(canvas, 5, 1)
+  SetCanvasPattern(canvas, {0}, 1, 1)
   canvas:DrawRectangle(0, 0, canvas.width, canvas.height, true)
 
   -- Draw the brown background
-  canvas:SetStroke(12, 1)
-  canvas:SetPattern({11}, 1, 1)
+  SetCanvasStroke(canvas, 12, 1)
+  SetCanvasPattern(canvas, {11}, 1, 1)
   canvas:DrawRectangle(3, 9, canvas.width - 6, canvas.height - 12, true)
 
   local tmpX = (canvas.width - (#title * 4)) * .5
@@ -135,7 +135,7 @@ function PixelVisionOS:CreateModalChrome(canvas, title, messageLines)
   canvas:DrawText(title:upper(), tmpX, 1, "small", 15, - 4)
 
   -- draw highlight stroke
-  canvas:SetStroke(15, 1)
+  SetCanvasStroke(canvas, 15, 1)
   canvas:DrawLine(3, 9, canvas.width - 5, 9)
   canvas:DrawLine(3, 9, 3, canvas.height - 5)
 

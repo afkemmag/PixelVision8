@@ -154,10 +154,10 @@ function PixelVisionOS:CreateTitleBarMenu(items, toolTip)
     local canvas = NewCanvas(tmpW, tmpH + 4)
 
     -- Set the canvas stroke to be 2 x 2 pixels wide
-    canvas:SetStroke(0, 2)
+    SetCanvasStroke(canvas, 0, 2)
 
     -- Create a solid background pattern
-    canvas:SetPattern({12}, 1, 1)
+    SetCanvasPattern(canvas, {12}, 1, 1)
 
     -- Draw background and border
     canvas:DrawRectangle(0, 0, canvas.width, canvas.height, true)
@@ -257,7 +257,7 @@ function PixelVisionOS:DrawTitleBarMenuItem(canvas, option, bgColor2)
 
     if(option.divider == true) then
 
-        canvas:SetStroke(divColor, 1)
+        SetCanvasStroke(canvas, divColor, 1)
         local y = 2
         canvas:DrawLine(0, y, canvas.width, y)
 
@@ -267,9 +267,9 @@ function PixelVisionOS:DrawTitleBarMenuItem(canvas, option, bgColor2)
 
         if(option.key ~= nil) then
 
-            canvas:SetStroke(bgColor2 or bgColor, 1)
+            SetCanvasStroke(canvas, bgColor2 or bgColor, 1)
             if(bgColor2 ~= nil) then
-                canvas:SetPattern({bgColor2}, 1, 1)
+                SetCanvasPattern(canvas, {bgColor2}, 1, 1)
             end
 
             local tmpX = canvas.width - 16

@@ -18,6 +18,30 @@
 PixelVisionOS = {}
 PixelVisionOS.__index = PixelVisionOS
 
+-- Canvas color compatibility.
+-- The OS passes palette color offsets (0 = first color) to Canvas:SetStroke() and
+-- Canvas:SetPattern(), as the v1.0.x engine expected: it stored them shifted by
+-- Constants.FirstColorId because canvas pixel value 0 is transparent. The current engine
+-- stores the values as raw pixel values, so without the shift every color drew one palette
+-- entry too low and color 0 became transparent. Route OS canvas colors through these
+-- helpers instead of changing engine behavior that games may rely on.
+-- A negative color means transparent.
+function CanvasColor(color)
+  return color < 0 and 0 or color + 1
+end
+
+function SetCanvasStroke(canvas, color, size)
+  canvas:SetStroke(CanvasColor(color), size or 1)
+end
+
+function SetCanvasPattern(canvas, pixels, width, height)
+  local shifted = {}
+  for i = 1, #pixels do
+    shifted[i] = CanvasColor(pixels[i])
+  end
+  canvas:SetPattern(shifted, width, height)
+end
+
 LoadScript("pixel-vision-ui-v2")
 
 -- Pixel Vision OS Components
@@ -428,15 +452,29 @@ function PixelVisionOS:LoadCustomIcon(iconWorkspacePath, iconUpName, iconSelecte
 
 end
 
+-- Shows a folder in Workspace Explorer. File paths (such as a freshly built .pv8)
+-- open their parent folder. Inside Workspace Explorer the window navigates in
+-- place; from any other tool (Info, Chip, ...) the tool quits back to the
+-- explorer it was launched from, which reads overrideLastPath on startup.
 function PixelVisionOS:OpenPath(path)
 
-    print("Open Workspace Tool and go to", path)
-    local metaData = {
-        overrideLastPath = path,
-    }
-    
-    -- TODO this is not working
-    -- LoadGame("/PixelVisionOS/Tools/WorkspaceTool/", metaData)
+    if(path == nil) then
+        return false
+    end
+
+    local target = type(path) == "string" and NewWorkspacePath(path) or path
+
+    if(target.IsFile) then
+        target = target.ParentPath
+    end
+
+    if(workspaceTool ~= nil and workspaceTool.OpenWindow ~= nil) then
+        workspaceTool:OpenWindow(target)
+    else
+        QuitCurrentTool({overrideLastPath = target.Path})
+    end
+
+    return true
 
 end
 

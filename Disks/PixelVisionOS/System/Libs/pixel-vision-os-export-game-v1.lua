@@ -18,28 +18,37 @@ function PixelVisionOS:OnExportGame(srcPath, closeModalCallback)
     local gameName = (metaData ~= nil and metaData["name"] ~= nil) and metaData["name"] or srcPath.EntityName
 
 
-    local systemData = ReadJson(dataFile)
+    local systemData = PathExists(dataFile) and ReadJson(dataFile) or nil
 
     local maxSize = 512
 
-    if(systemData["GameChip"]) then
+    if(systemData ~= nil and systemData["GameChip"]) then
 
         if(systemData["GameChip"]["maxSize"]) then
             maxSize = systemData["GameChip"]["maxSize"]
         end
     end
 
-    -- Manually create a game disk from the current folder's files
-    local srcFiles = GetEntities(srcPath)
+    -- Manually create a game disk from the current folder's files, including nested
+    -- asset folders (Sprites/, Tilemaps/, ...) but never previous build output.
     local pathOffset = #srcPath.Path
+    local buildsPath = destPath.Path
 
     local gameFiles = {}
-    
-    for i = 1, #srcFiles do
-        local srcFile = srcFiles[i]
-        local destFile = NewWorkspacePath(srcFile.Path:sub(pathOffset))
-        gameFiles[srcFile] = destFile
+
+    local function addEntities(dirPath)
+        local entities = GetEntities(dirPath)
+        for i = 1, #entities do
+            local entity = entities[i]
+            if(entity.IsFile) then
+                gameFiles[entity] = NewWorkspacePath(entity.Path:sub(pathOffset))
+            elseif(entity.Path ~= buildsPath) then
+                addEntities(entity)
+            end
+        end
     end
+
+    addEntities(srcPath)
 
     -- Add shared library files
 
@@ -47,7 +56,7 @@ function PixelVisionOS:OnExportGame(srcPath, closeModalCallback)
     local libPath = SharedLibPaths()
 
     -- Load libs and split
-    local includedLibs = string.split((metaData["includeLibs"] or ""), ",")
+    local includedLibs = string.split(((metaData ~= nil and metaData["includeLibs"]) or ""), ",")
 
     local test = dump(libPath)
 
@@ -74,7 +83,31 @@ function PixelVisionOS:OnExportGame(srcPath, closeModalCallback)
 
     local response = CreateDisk(gameName, gameFiles, destPath, maxSize)
 
-    local debugResponse = dump(response)
+    -- The current engine's CreateDisk only *starts* a background export and returns
+    -- {success, status, message, path}; success == false means it never started
+    -- (for example another export is still running).
+    if(response == nil or response.success ~= true) then
+
+        local buttons =
+        {
+            {
+                name = "modalokbutton",
+                action = function(target)
+                    target.onParentClose()
+                end,
+                key = Keys.Enter,
+                tooltip = "Press 'enter' to close"
+            }
+        }
+
+        pixelVisionOS:ShowMessageModal("Build Failed", (response ~= nil and response.message) or "The build could not be started.", 160, buttons)
+
+        return
+
+    end
+
+    -- ReadExportMessage() on completion no longer carries the disk path, so keep it here.
+    self.exportDiskPath = response.path
 
     self.buildingDisk = true
 
@@ -111,9 +144,20 @@ function PixelVisionOS:UpdateDiskExport()
             pixelVisionOS:CloseModal()
             
             local response = ReadExportMessage()
-            local success = response.DiskExporter_success
+
+            -- The current engine reports {status, success, message, <Exporter>_success, ...};
+            -- the v1.0.18 DiskExporter_* keys are kept as a fallback.
+            local success = response.success == true or response.DiskExporter_success == true
+            local path = response.DiskExporter_path or self.exportDiskPath
             local message = response.DiskExporter_message
-            local path = response.DiskExporter_path
+
+            if(message == nil) then
+                if(success == true and path ~= nil) then
+                    message = "A new build was created in " .. path .. "."
+                else
+                    message = response.message or "The build did not finish."
+                end
+            end
 
             -- print("response", dump(response))
 
@@ -134,7 +178,7 @@ function PixelVisionOS:UpdateDiskExport()
                         -- end
                     end,
                     key = Keys.Enter,
-                    tooltip = "Press 'enter' to apply the new chip values"
+                    tooltip = "Press 'enter' to open the build folder"
                 },
                 {
                     name = "modalnobutton",
