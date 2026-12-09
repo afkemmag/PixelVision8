@@ -9,6 +9,8 @@ namespace PixelVision8.CompatibilityTests;
 
 // Execute the shipped Lua against real Canvas userdata without starting a window or graphics device.
 // UI callbacks are deliberately inert: these are editing/data contracts, not live UI verification.
+// PhysicalFileSystem opens fixtures exclusively; do not overlap other OS script readers.
+[Collection("PixelVisionOS scripts")]
 public class PaintToolCompatibilityTests
 {
     private static Script CreateScript()
