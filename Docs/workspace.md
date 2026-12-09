@@ -6,24 +6,27 @@ ZIP and `.pv8` disks are loaded into memory. Imports default to 4,096 entries, 6
 
 Lua `Zip` and `CreateDisk` are asynchronous. A returned `success = true` with `status = "started"` means the request was accepted, not that its `path` exists yet. Poll `IsExporting()` and read `ReadExportMessage()` after it returns `false`. The final `status` is `"completed"` or `"failed"`, and `success` reflects the final write result. Check the final result before opening or publishing the archive.
 
-Here are the paths to the Workspace Folder based on the OS you are running Pixel Vision 8.
+## Physical and virtual paths
 
-| Version | Path                                           |
-| ------- | ---------------------------------------------- |
-| Windows | C:\\Users\\UserName\\Documents\\PixelVision8\\ |
-| MacOS   | /Users/UserName/PixelVision8/PixelVision8/     |
-| Linux   | /Users/UserName/PixelVision8/PixelVision8/     |
+With the bundled Desktop BIOS, `CreateWorkspace = "True"` and `WorkspaceDir = "Workspace"`. The runner uses the OS Documents directory (which may be redirected), adds `PixelVision8`, and mounts that directory at `/User/`. Its `Workspace` subdirectory is mounted at `/Workspace/`.
 
-> If you are using Pixel Vision OS, it will create a `Workspace` folder inside of the root of the `PixelVision8` directory and that will be mapped to `/Workspace/` in the virtual file system. You'll still be able to access the `PixelVision8` folder at `/User/` in the virtual filesystem.
+| Virtual path | Default physical location |
+| --- | --- |
+| `/User/` | `<OS Documents>/PixelVision8/` |
+| `/Workspace/` | `<OS Documents>/PixelVision8/Workspace/` |
+| `/Storage/` | `<OS local application data>/PixelVision8/` |
+| `/Tmp/` | `<OS local application data>/PixelVision8/Tmp/` |
+
+On Windows, a typical Workspace is `C:\Users\UserName\Documents\PixelVision8\Workspace\`, but Documents can be redirected to OneDrive or elsewhere. On macOS/Linux, use the Documents location returned by .NET rather than assuming `/Users/` on every platform. `workspacePath` in `/Storage/system-bios.json` can override the Documents root. The user BIOS lives at `/User/user-bios.json`. See [BIOS](bios.md).
+
+The folder name is **Workspace**, not Sandbox. Changing `WorkspaceDir` does not move an old workspace automatically; copy your projects into the intended directory after closing PV8. Do not replace your entire user directory to install the restored tools.
+
+## Optional examples and tools
+
+The Desktop build supplies the OS, not the optional example collections. Copy `Disks/APIExamples`, `ArtPacks`, `Demoscene`, `Games`, or `TinyCard` into your Workspace if wanted, including their license files. For example, `/Workspace/APIExamples/DrawSprite/info.json` identifies the DrawSprite project. Dragging that individual project folder onto the window also works without copying the whole collection. See [Disks](disks.md).
+
+Workspace Explorer opens the relevant tool for a file when that editor is present in your build: CodeTool for Lua/text, PaintTool for sprites, tilemaps and fonts, ChipTool for `data.json`, SoundTool for `sounds.json`, and MusicTool for `music.json`. These editors are restored in companion changes; a missing editor folder means that association is not installed, not that an external OS download is required. The standalone TilemapTool is a separate v1.0.0 port; fonts use PaintTool rather than a separate FontTool.
 
 One of the advantages of the `PixelVision8` directory is a place to store the games you are working on to make it easier to use external text and image editors when making PV8 games. You can drag any game folder onto PV8 in order to load it and changes you make can be reloaded while running a game or tool by pressing `Ctrl + 4`. Feel free to use whatever tools you are comfortable with when creating PV8 games. The workflow was designed to be open so you can be as productive as possible.
 
-In addition to the `Workspace`, Pixel Vision 8 also creates a folder inside of the user's local storage. This can be accessed at `/Shared/` inside of PV8 Virtual File System. This location is different based on the OS you are running Pixel Vision 8 on.
-
-| Platform | Path                                           |
-| -------- | ---------------------------------------------- |
-| Windows  | C:\Users\UserName\AppData\Local\PixelVision8\  |
-| MacOS    | /Users/UserName/.local/share/PixelVision8/     |
-| Linux    | /Users/UserName/.local/share/PixelVision8/Tmp/ |
-
-A `Tmp` folder is automatically created here when Pixel Vision 8 boots up and is removed when it is closed. This is where temporary files are stored and can be accessed at `/Tmp/` in PV8's Virtual File System.
+Local storage is mounted at `/Storage/` (not `/Shared/`). The runner creates its `Tmp` subdirectory for temporary files; do not store project originals there. Use `/Workspace/` or another explicitly mounted project directory for durable files.
