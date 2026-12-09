@@ -261,6 +261,34 @@ public class ChipInfoBehaviorTests
             """);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OpenPathShowsTheBuildFolderInWorkspaceExplorer(bool insideExplorer)
+    {
+        var lua = Load("InfoTool", "", "pixel-vision-os-v2");
+        lua.Globals["insideExplorer"] = insideExplorer;
+        lua.DoString("""
+            function NewWorkspacePath(p)
+                local isFile = p:sub(-1) ~= '/'
+                return {Path=p, IsFile=isFile,
+                    ParentPath={Path=p:match('^(.*/)[^/]+/?$'), IsFile=false}}
+            end
+            function QuitCurrentTool(meta, tool) quitMeta=meta; quitTool=tool end
+            if insideExplorer then
+                workspaceTool={OpenWindow=function(self,p) opened=p.Path end}
+            end
+            assert(PixelVisionOS:OpenPath(nil)==false and quitMeta==nil and opened==nil)
+            assert(PixelVisionOS:OpenPath('/Workspace/Demo/Builds/Build1/Demo.pv8')==true)
+            if insideExplorer then
+                assert(opened=='/Workspace/Demo/Builds/Build1/' and quitMeta==nil)
+            else
+                assert(opened==nil and quitTool==nil)
+                assert(quitMeta.overrideLastPath=='/Workspace/Demo/Builds/Build1/')
+            end
+            """);
+    }
+
     private static Script Export() => Load("InfoTool", """
         PixelVisionOS={}; pixelVisionOS=PixelVisionOS; closed=0
         target={onParentClose=function() closed=closed+1 end}

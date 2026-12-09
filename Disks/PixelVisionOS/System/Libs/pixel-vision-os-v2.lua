@@ -452,15 +452,29 @@ function PixelVisionOS:LoadCustomIcon(iconWorkspacePath, iconUpName, iconSelecte
 
 end
 
+-- Shows a folder in Workspace Explorer. File paths (such as a freshly built .pv8)
+-- open their parent folder. Inside Workspace Explorer the window navigates in
+-- place; from any other tool (Info, Chip, ...) the tool quits back to the
+-- explorer it was launched from, which reads overrideLastPath on startup.
 function PixelVisionOS:OpenPath(path)
 
-    print("Open Workspace Tool and go to", path)
-    local metaData = {
-        overrideLastPath = path,
-    }
-    
-    -- TODO this is not working
-    -- LoadGame("/PixelVisionOS/Tools/WorkspaceTool/", metaData)
+    if(path == nil) then
+        return false
+    end
+
+    local target = type(path) == "string" and NewWorkspacePath(path) or path
+
+    if(target.IsFile) then
+        target = target.ParentPath
+    end
+
+    if(workspaceTool ~= nil and workspaceTool.OpenWindow ~= nil) then
+        workspaceTool:OpenWindow(target)
+    else
+        QuitCurrentTool({overrideLastPath = target.Path})
+    end
+
+    return true
 
 end
 
