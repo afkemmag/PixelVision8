@@ -29,17 +29,26 @@ function PixelVisionOS:OnExportGame(srcPath, closeModalCallback)
         end
     end
 
-    -- Manually create a game disk from the current folder's files
-    local srcFiles = GetEntities(srcPath)
+    -- Manually create a game disk from the current folder's files, including nested
+    -- asset folders (Sprites/, Tilemaps/, ...) but never previous build output.
     local pathOffset = #srcPath.Path
+    local buildsPath = destPath.Path
 
     local gameFiles = {}
-    
-    for i = 1, #srcFiles do
-        local srcFile = srcFiles[i]
-        local destFile = NewWorkspacePath(srcFile.Path:sub(pathOffset))
-        gameFiles[srcFile] = destFile
+
+    local function addEntities(dirPath)
+        local entities = GetEntities(dirPath)
+        for i = 1, #entities do
+            local entity = entities[i]
+            if(entity.IsFile) then
+                gameFiles[entity] = NewWorkspacePath(entity.Path:sub(pathOffset))
+            elseif(entity.Path ~= buildsPath) then
+                addEntities(entity)
+            end
+        end
     end
+
+    addEntities(srcPath)
 
     -- Add shared library files
 

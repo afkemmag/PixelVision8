@@ -231,6 +231,36 @@ public class ChipInfoBehaviorTests
             """);
     }
 
+    [Fact]
+    public void ExportIncludesNestedAssetsButExcludesPreviousBuilds()
+    {
+        var lua = Export();
+        lua.DoString("""
+            local code={Path='/Workspace/Demo/code.lua',IsFile=true}
+            local sprites={Path='/Workspace/Demo/Sprites/',IsFile=false}
+            local art={Path='/Workspace/Demo/Sprites/hero.png',IsFile=true}
+            local builds={Path='/Workspace/Demo/Builds/',IsFile=false}
+            local stale={Path='/Workspace/Demo/Builds/old.pv8',IsFile=true}
+            function GetEntities(p)
+                if p.Path==src.Path then return {code,sprites,builds} end
+                if p.Path==sprites.Path then return {art} end
+                if p.Path==builds.Path then error('Previous Builds must not be traversed') end
+                error('Unexpected directory '..p.Path)
+            end
+            function NewWorkspacePath(p) return {Path=p} end
+            function CreateDisk(n,files,dest,max)
+                assert(files[code].Path=='/code.lua')
+                assert(files[art]~=nil, 'nested sprite missing from export')
+                assert(files[art].Path=='/Sprites/hero.png')
+                assert(files[sprites]==nil and files[builds]==nil and files[stale]==nil)
+                queued=true
+                return {success=true,path='/Workspace/Demo/Builds/Demo.pv8'}
+            end
+            PixelVisionOS:OnExportGame(src)
+            assert(queued)
+            """);
+    }
+
     private static Script Export() => Load("InfoTool", """
         PixelVisionOS={}; pixelVisionOS=PixelVisionOS; closed=0
         target={onParentClose=function() closed=closed+1 end}
