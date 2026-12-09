@@ -185,10 +185,13 @@ public class ChipInfoBehaviorTests
             if completedSuccessfully then
                 assert(string.find(message,'/Workspace/Demo/Builds/Demo.pv8',1,true))
                 buttons[1].action(target)
-                assert(opened=='/Workspace/Demo/Builds/Demo.pv8')
+                assert(opened=='/Workspace/Demo/Builds/Demo.pv8' and openedQuit==nil)
             else
+                -- A failed build has no folder to open: one OK button, no question.
                 assert(string.find(message,'zip failed',1,true))
-                buttons[2].action(target)
+                assert(not string.find(message,'build folder',1,true))
+                assert(#buttons==1 and buttons[1].name=='modalokbutton')
+                buttons[1].action(target)
                 assert(opened==nil)
             end
             assert(closed==2)
@@ -261,6 +264,66 @@ public class ChipInfoBehaviorTests
             """);
     }
 
+    [Fact]
+    public void BuildCompleteYesLeavesThroughTheCallingToolsQuitFlow()
+    {
+        var lua = Export();
+        lua.Globals["completedSuccessfully"] = true;
+        lua.DoString("""
+            local quit = function(meta) end
+            PixelVisionOS:OnExportGame(src, quit)
+            percent=100; PixelVisionOS:UpdateDiskExport()
+            assert(title=='Build Complete' and PixelVisionOS.OnCloseBuildModalCallback==nil)
+            buttons[1].action(target)
+            assert(opened=='/Workspace/Demo/Builds/Demo.pv8' and openedQuit==quit)
+            """);
+    }
+
+    [Fact]
+    public void OpenPathUsesTheToolQuitFlowWhenGiven()
+    {
+        var lua = Load("InfoTool", "", "pixel-vision-os-v2");
+        lua.DoString("""
+            function NewWorkspacePath(p)
+                return {Path=p, IsFile=true, ParentPath={Path='/Workspace/Demo/Builds/Build1/', IsFile=false}}
+            end
+            function QuitCurrentTool(meta) error('the tool quit flow must be used instead') end
+            assert(PixelVisionOS:OpenPath('/Workspace/Demo/Builds/Build1/Demo.pv8', function(meta) toolMeta=meta end))
+            assert(toolMeta.overrideLastPath=='/Workspace/Demo/Builds/Build1/')
+            """);
+    }
+
+    [Theory]
+    [InlineData("clean")]
+    [InlineData("save")]
+    [InlineData("discard")]
+    [InlineData("cancel")]
+    public void InfoQuitPromptsForUnsavedChangesAndForwardsMetadata(string action)
+    {
+        var lua = Info();
+        lua.Globals["action"] = action;
+        lua.DoString("""
+            function QuitCurrentTool(meta) quits=(quits or 0)+1; quitMeta=meta end
+            function pixelVisionOS:ShowSaveModal(t,m,w,accept,decline,cancel) prompt={accept,decline,cancel} end
+            local meta={overrideLastPath='/Workspace/Demo/Builds/Build1/'}
+            tool.invalid = action~='clean'
+            tool:OnQuit(meta)
+            if action=='clean' then
+                assert(prompt==nil and quits==1 and quitMeta==meta)
+                return
+            end
+            assert(prompt~=nil and quits==nil, 'unsaved Info edits must prompt before leaving')
+            if action=='save' then
+                local saved=false; tool.OnSave=function() saved=true end
+                prompt[1](target); assert(saved and quits==1 and quitMeta==meta)
+            elseif action=='discard' then
+                prompt[2](target); assert(quits==1 and quitMeta==meta)
+            else
+                prompt[3](target); assert(quits==nil and closed==1)
+            end
+            """);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -309,7 +372,7 @@ public class ChipInfoBehaviorTests
         function PixelVisionOS:RegisterUI(data,name,owner) assert(owner==self); registered=name end
         function PixelVisionOS:RemoveUI(name) removed=name end
         function PixelVisionOS:ShowMessageModal(t,m,w,b) title=t; message=m; buttons=b end
-        function PixelVisionOS:OpenPath(p) opened=p end
+        function PixelVisionOS:OpenPath(p,q) opened=p; openedQuit=q end
         function ReadExportPercent() return percent end
         function ReadExportMessage() return {success=completedSuccessfully,status=completedSuccessfully and 'completed' or 'failed', message='zip failed',ZipExporter_success=completedSuccessfully} end
         """, "pixel-vision-os-export-game-v1");

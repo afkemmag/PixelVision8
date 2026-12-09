@@ -456,7 +456,9 @@ end
 -- open their parent folder. Inside Workspace Explorer the window navigates in
 -- place; from any other tool (Info, Chip, ...) the tool quits back to the
 -- explorer it was launched from, which reads overrideLastPath on startup.
-function PixelVisionOS:OpenPath(path)
+-- quitTool(metaData) optionally replaces QuitCurrentTool so the tool can run its
+-- own quit flow (unsaved-changes prompt) before leaving.
+function PixelVisionOS:OpenPath(path, quitTool)
 
     if(path == nil) then
         return false
@@ -471,7 +473,13 @@ function PixelVisionOS:OpenPath(path)
     if(workspaceTool ~= nil and workspaceTool.OpenWindow ~= nil) then
         workspaceTool:OpenWindow(target)
     else
-        QuitCurrentTool({overrideLastPath = target.Path})
+        local metaData = {overrideLastPath = target.Path}
+
+        if(type(quitTool) == "function") then
+            quitTool(metaData)
+        else
+            QuitCurrentTool(metaData)
+        end
     end
 
     return true

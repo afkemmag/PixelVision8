@@ -104,7 +104,7 @@ function InfoTool:CreateBuildInfoPanel()
             name = "modalbuildbutton",
             action = function(target)
                target:onParentClose()
-               pixelVisionOS:OnExportGame(NewWorkspacePath(self.rootDirectory))
+               pixelVisionOS:OnExportGame(NewWorkspacePath(self.rootDirectory), function(metaData) self:OnQuit(metaData) end)
             end,
             key = Keys.Enter,
             tooltip = "Press 'enter' to create a new build"
