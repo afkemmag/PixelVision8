@@ -99,7 +99,7 @@ function ProgressModal:UpdateMessage(message, percent)
   local startY = 16
 
   -- Clear the canvas where we are going to redraw the text
-  self.canvas:Clear(11, startX, startY, self.canvas.width - 16, (total - 1) * 8)
+  self.canvas:Fill(CanvasColor(11), startX, startY, self.canvas.width - 16, (total - 1) * 8)
 
   -- We want to render the text from the bottom of the screen so we offset it and loop backwards.
   for i = 1, total do
@@ -110,7 +110,7 @@ function ProgressModal:UpdateMessage(message, percent)
 
   startY = startY + 4 + 8
   -- Background
-  self.canvas:Clear(0, startX, startY + 8, width, 8)
+  self.canvas:Fill(CanvasColor(0), startX, startY + 8, width, 8)
 
   if(percent > 1 ) then
     percent = 1
@@ -119,7 +119,7 @@ function ProgressModal:UpdateMessage(message, percent)
   width = width * percent
 
   -- Progress
-  self.canvas:Clear(6, startX + 1, startY + 9, width - 2, 6)
+  self.canvas:Fill(CanvasColor(6), startX + 1, startY + 9, width - 2, 6)
 
 
   self.canvas:DrawPixels(self.rect.x, self.rect.y, DrawMode.TilemapCache)
