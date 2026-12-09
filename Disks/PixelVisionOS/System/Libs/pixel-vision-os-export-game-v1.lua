@@ -178,7 +178,7 @@ function PixelVisionOS:UpdateDiskExport()
                         -- end
                     end,
                     key = Keys.Enter,
-                    tooltip = "Press 'enter' to apply the new chip values"
+                    tooltip = "Press 'enter' to open the build folder"
                 },
                 {
                     name = "modalnobutton",
