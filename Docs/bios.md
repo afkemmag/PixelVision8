@@ -1,4 +1,4 @@
-Pixel Vision 8 uses a special `user-bios.json` file to store any changes made to the system by the user when running. When you shutdown PV8, it automatically updates the `user-bios.json` file to save any new changes. The built-in Settings Tool will give you access to the most common properties.
+Pixel Vision 8 uses a special `user-bios.json` file to store any changes made to the system by the user when running. When you shutdown PV8, it automatically updates the `user-bios.json` file to save any new changes. Not every historical Settings Tool is restored; use an external editor for settings not exposed by your build.
 
 If you need to manually make changes, you’ll need to open this file in an external editor from your computer’s file system. This file is not accessible from the Workspace Explorer. After opening the json file, you’ll find any user-specific properties the Pixel Vision 8 Runner references when booting up. The `user-bios.json` file is located in the following location based on your computer’s OS:
 
@@ -9,19 +9,29 @@ If you need to manually make changes, you’ll need to open this file in an exte
   </tr>
   <tr>
     <td>Windows</td>
-    <td>C:\Users\UserName\AppData\Local\PixelVision8\user-bios.json</td>
+    <td>C:\Users\UserName\Documents\PixelVision8\user-bios.json</td>
   </tr>
   <tr>
     <td>MacOS</td>
-    <td>/Users/UserName/.local/share/PixelVision8/user-bios.json</td>
+    <td>&lt;Documents&gt;/PixelVision8/user-bios.json</td>
   </tr>
   <tr>
     <td>Linux</td>
-    <td>/Users/UserName/.local/share/PixelVision8/user-bios.json</td>
+    <td>&lt;Documents&gt;/PixelVision8/user-bios.json</td>
   </tr>
 </table>
 
 
+
+## Restored Desktop defaults
+
+`Content/bios.json` sets `CreateWorkspace` to `"True"`, `WorkspaceDir` to `"Workspace"`, and `AutoRun` to `/PixelVisionOS/Tools/WorkspaceTool/`. A Desktop build includes the OS under `Content/PixelVisionOS/`; do not use a path containing `/System/` in the mounted tool path. The source directory includes `System/`, but the build removes that layer.
+
+The runner reads bundled defaults, then `/Storage/system-bios.json`, then `/User/user-bios.json`. With the default workspace enabled, `/User/` is the OS Documents directory plus `PixelVision8`; it may be redirected (for example by OneDrive). `/Storage/` uses the OS local application-data directory plus `PixelVision8`. `system-bios.json` stores `workspacePath`, which can redirect the Documents root. The location table above assumes the default location; use the configured paths if yours differ.
+
+Close the runner before editing BIOS files, otherwise shutdown may overwrite your changes. If a legacy session points to a removed OS disk, update `AutoRun` to the path above and clear stale `Disk0`/`Disk1` entries as appropriate. Preserve your other preferences and project folders. Holding Shift at startup reloads the bundled BIOS defaults for that boot; it is not an OS installer and does not migrate your Workspace.
+
+`WorkspaceDir` changes the physical subdirectory mapped to `/Workspace/`; it does not rename or move an existing old workspace. Copy projects deliberately if migrating. See [Workspace](workspace.md) and [Disks](disks.md).
 
 On bootup, the `bios.json` file sets the default values. After that is loaded, the `user-bios.json` file is loaded and any duplicated properties are overwritten by the user’s own preferences. That means that you may not see all of the available options inside of the `user-bios.json` file. Here is a list of each of the bios settings that you can define, their value, and a description of what they do.
 
@@ -48,7 +58,7 @@ On bootup, the `bios.json` file sets the default values. After that is loaded, t
   </tr>
   <tr>
     <td>BootTool</td>
-    <td>/PixelVisionOS/System/Tools/BootTool/</td>
+    <td>/PixelVisionOS/Tools/BootTool/</td>
     <td>The path to the default boot tool.</td>
   </tr>
   <tr>
@@ -83,7 +93,7 @@ On bootup, the `bios.json` file sets the default values. After that is loaded, t
   </tr>
   <tr>
     <td>ErrorTool</td>
-    <td>/PixelVisionOS/System/Tools/ErrorTool/</td>
+    <td>/PixelVisionOS/Tools/ErrorTool/</td>
     <td>Path to the default Error Tool that is loaded when an exception is thrown by PV8.</td>
   </tr>
   <tr>
@@ -108,7 +118,7 @@ On bootup, the `bios.json` file sets the default values. After that is loaded, t
   </tr>
   <tr>
     <td>LoadTool</td>
-    <td>/PixelVisionOS/System/Tools/LoadTool/</td>
+    <td>/PixelVisionOS/Tools/LoadTool/</td>
     <td>Path to the default Load Tool that is used to display the loading progress of a game that is about to be played.</td>
   </tr>
   <tr>
@@ -118,7 +128,7 @@ On bootup, the `bios.json` file sets the default values. After that is loaded, t
   </tr>
   <tr>
     <td>NoAutoRun</td>
-    <td>Could not find an OS to boot. Insert a disk or restart in 'safe mode' by holding down the Shift key to reinstall Pixel Vision OS.</td>
+    <td>Could not find an OS to boot. Insert a disk or restart in 'safe mode' by holding down the Shift key.</td>
     <td>Message template to display when the default autorun path can not be loaded.</td>
   </tr>
   <tr>
@@ -328,7 +338,7 @@ On bootup, the `bios.json` file sets the default values. After that is loaded, t
   </tr>
   <tr>
     <td>SystemVersion</td>
-    <td>v0.9.6</td>
+    <td>v0.0.0 (bundled development default)</td>
     <td>This is the current version number of the PV8 Runner.</td>
   </tr>
   <tr>

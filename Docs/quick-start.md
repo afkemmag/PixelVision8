@@ -3,7 +3,14 @@ This quick start guide is designed to get you up and running with Pixel Vision 8
 
 ## Running Pixel Vision 8
 
-Pixel Vision 8 works on Mac, PC, and Linux. Simply run the installer or copy it to where you keep Applications on your computer. Once installed, run the executable to boot up the Fantasy Console.
+The Desktop runner supports Windows, macOS, and Linux. From the repository root, use the .NET 10 SDK selected by `global.json`:
+
+```sh
+dotnet build PixelVision8.sln
+dotnet "Runners/Desktop/bin/Debug/Pixel Vision 8.dll"
+```
+
+The source build includes Pixel Vision OS and defaults to Workspace Explorer. It does not install the optional example collections into your personal files. Other runners run games directly rather than the OS. See [Disks](disks.md) to try the restored examples.
 
 ![image alt text](images/RunningPixelVision8_0.png)
 
@@ -11,14 +18,14 @@ By default, Pixel Vision 8 runs in window mode. You can change the scale of Pixe
 
 ![image alt text](images/RunningPixelVision8_1.png)
 
-Pixel Vision 8 will boot up and attempt to run any installed OS. If the OS isn’t found, you will see the following error.
+Pixel Vision 8 loads the bundled Workspace Explorer by default. An old user BIOS may override `AutoRun`; if startup cannot find the OS, close PV8 and check [BIOS settings](bios.md) rather than downloading an old OS disk. The following screenshot shows the historical missing-OS error, not the expected source-build startup.
 
 ![image alt text](images/RunningPixelVision8_2.png)
 
 
 ## New Projects
 
-If you are using [Pixel Vision OS](https://github.com/PixelVision8/OS), it allows you easily create new projects in the `Workspace` folder. If you are building a game from scratch or by using one of the incremental builds on Github, you will have to do this by hand. To help you out, there is an [Empty Disk included in GitHub repo](https://github.com/PixelVision8/PixelVision8/Build/Templates/EmptyDisk) which you can find here. You can also do without a template by creating a folder on your computer, putting an empty `info.json` and `code.lua` file inside, and then drag it onto the Pixel Vision 8 window.
+Use Workspace Explorer's New Project action to create a project under `/Workspace/`, or copy [Build/Templates/EmptyDisk](../Build/Templates/EmptyDisk) to a writable folder. A minimal disk folder has `info.json` and `code.lua`; the template also supplies system defaults. Drag the project folder onto the Desktop window to run it. Copy examples before editing them so the originals and their license notices stay intact.
 
 ![image alt text](images/EmptyGameFolder.png)
 
@@ -58,7 +65,7 @@ end
 
 function Draw()
   Clear()
-  for i=0,totalSprites,1 do
+  for i=1,totalSprites,1 do
     char = string.char(math.random(33, 126))
     x = math.random(0, width)
     y = math.random(0, height)
@@ -75,7 +82,7 @@ Next, open up the `code.lua` file, select all of the code by pressing `Ctrl + A`
 
 ```lua
 local delay = 0
-local delayTime = 2
+local delayTime = 2000
 local totalSprites = 200
 local char = nil
 local x = 0
@@ -104,7 +111,7 @@ Now we just need to end the `Init()` function.
 end
 ```
 
-The `Update()` method is part of the game's life cycle. The engine calls `Update()` on every frame before the `Draw()` method. It accepts one argument, `timeDelta`, which is the difference in milliseconds since the last frame. We are going to use this `timeDelta `value to keep track of the time before changing the background color.
+The `Update()` method runs before `Draw()` and receives `timeDelta` in **milliseconds**. `GameRunner.Engine.cs` converts `ElapsedGameTime.TotalSeconds * 1000` to an integer, and `LuaGameChip` forwards that value unchanged to Lua. Both snippets use `delayTime = 2000` for two seconds; `2` would mean two milliseconds, not two seconds.
 
 ```lua
 function Update(timeDelta)
@@ -152,7 +159,7 @@ The `Draw()` method is part of the game's life cycle. It is called after `Update
 function Draw()
 ```
 
-Clearing the display on each frame is important. Since we are not using a tilemap, we can directly clear the display by calling the `Clear()` method.
+Call the global `Clear()` at the start of each frame to clear the display before drawing the new sprites. The Lua display API exposes `Clear()`; there is no global `Fill()`. `canvas:Fill(...)` is a different API for an off-screen canvas.
 
 ```lua
 Clear()
@@ -161,7 +168,7 @@ Clear()
 The following loop will create a random `x` and `y` value based on the display's dimension, then we’ll draw a sprite to the screen. It will also pick a random character by converting an ASCII value to its corresponding string value.
 
 ```lua
-for i=0,totalSprites,1 do
+for i=1,totalSprites,1 do
 	char = string.char(math.random(33, 126))
 	x = math.random(0, width)
 	y = math.random(0, height)
@@ -177,7 +184,7 @@ Now, the only thing left is to can close the draw function call.
 end
 ```
 
-At this point, if you run the game by pressing `Ctrl + R`, it will display all 200 sprites. 
+At this point, if you run the game by pressing `Ctrl + 4`, it will attempt to display 200 sprites.
 
 ![image alt text](images/LuaScriptSample_image_3.png)
 

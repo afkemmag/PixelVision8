@@ -5,7 +5,7 @@
 
 Pixel Vision 8's core philosophy is to teach retro game development with streamlined workflows. PV8 is also a platform that standardizes 8-bit fantasy console limitations built on top of [MonoGame](https://monogame.net) (DesktopGL). Earlier releases used [MonoVision](https://github.com/PixelVision8/MonoVision), a stripped-down MonoGame fork. This engine provides a standard set of APIs to create authentic-looking 8-bit games with modern programming languages and workflows. It also allows you to define specific limitations for the resolution, colors, number of sprites on screen, and more. 
 
-There are several different ways to build and run Pixel Vision 8, depending on your choice of language, skill level, and goals. You can always get the latest compiled version on [itch.io](https://pixelvision8.itch.io/pv8) or check out the incremental builds on [github]([https://githu](https://github.com/PixelVision8/PixelVision8/releases/latest)).
+There are several different ways to build and run Pixel Vision 8, depending on your choice of language, skill level, and goals. You can always get the latest compiled version on [itch.io](https://pixelvision8.itch.io/pv8) or browse the upstream [GitHub releases](https://github.com/PixelVision8/PixelVision8/releases). Those archived builds do not include this fork's restoration changes.
 
 The platform is incredibly modular and built on a "chip" system that supports swapping out core functionality with new chips. This allows you to customize it to your own needs. While there are tools and a dedicated OS to help make games, nothing stops you from using your external tools and workflows. In fact, the best way to make Pixel Vision 8 games is with the tools and workflow you are most comfortable with already!
 
@@ -60,7 +60,13 @@ A lot of people ask where they can find example games. You can check out some of
 
 ## OS
 
-Past versions of Pixel Vision 8 came bundled with an OS and tools installed by default. Suppose you are building PV8 from scratch or using one of the increment releases posted to GitHub. In that case, you can manually boot into the OS by downloading it from the [Pixel Vision OS repo](https://github.com/PixelVision8/OS) and dragging it onto the window. PV8 will remember the last disk it loaded, so you shouldn't have to keep manually booting into the OS unless the system loses a reference to the disk's path or another disk forces the OS disk to eject.
+This fork restores Pixel Vision OS from **v1.0.18** onto the current engine. The Desktop build copies `Disks/PixelVisionOS/System/` into its output's `Content/PixelVisionOS/`; the default BIOS opens `/PixelVisionOS/Tools/WorkspaceTool/`. No separate OS download or installer is required. The other runners remain game runners, not OS desktops.
+
+Workspace Explorer is the entry point for projects under `/Workspace/`. Editor restoration is split into companion changes: CodeTool for Lua/text, PaintTool for sprites, `tilemap.png` and `.font.png`, ChipTool for system data, SoundTool for sounds, and MusicTool for songs. These associations only work when the corresponding tool is included in your checkout/build. The separate TilemapTool port comes from **v1.0.0**; there is no separate FontTool port (fonts use PaintTool).
+
+The optional `Disks/APIExamples`, `ArtPacks`, `Demoscene`, `Games`, and `TinyCard` collections are restored from v1.0.18. They are **not** copied into the Desktop runner's Content or into your personal Workspace automatically. Copy a collection to your Workspace, or drag a runnable game folder onto the Desktop window. See [Disks](Docs/disks.md), [Workspace](Docs/workspace.md), and the [quick start](Docs/quick-start.md). Only run trusted disks.
+
+Existing user BIOS settings override the bundled defaults. If an older `AutoRun` path prevents startup, close PV8 and update that setting to `/PixelVisionOS/Tools/WorkspaceTool/`; see [BIOS](Docs/bios.md).
 
 ## Credits
 
@@ -78,6 +84,6 @@ And special thanks to Jan Rochat, Ethan Shaughnessy, and our other sponsors.
 
 ## License
 
-Pixel Vision 8 is Licensed under the [Microsoft Public License (MS-PL) License](https://opensource.org/licenses/MS-PL). See the [LICENSE file](https://github.com/PixelVision8/PixelVision8/blob/master/LICENSE.txt) in the project root for complete license information.
+Pixel Vision 8 engine code is licensed under the [Microsoft Public License (MS-PL)](LICENSE.txt). Restored disks retain their own copyright and license notices: notably the MIT-licensed Demoscene collection and CC BY-SA 4.0 art packs. Do not assume the engine license covers every asset. See [credits and disk licenses](Docs/credits.md).
 
 Pixel Vision 8 is Copyright (c) 2017-2021 Jesse Freeman. All rights reserved.

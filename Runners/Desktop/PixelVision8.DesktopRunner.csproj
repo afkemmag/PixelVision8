@@ -39,6 +39,11 @@
       <Link>Content\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- Pixel Vision OS (Workspace Explorer and editor tools), mounted at /PixelVisionOS/ -->
+    <Content Include="..\..\Disks\PixelVisionOS\System\**\*.*" Exclude="..\..\Disks\PixelVisionOS\System\**\*.bak">
+      <Link>Content\PixelVisionOS\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
 	<!-- Shared paths -->

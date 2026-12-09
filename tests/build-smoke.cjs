@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { existsSync, mkdtempSync, readFileSync, rmSync } = require('node:fs');
+const { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 
@@ -20,8 +20,31 @@ function checkCopy(original, copy) {
     console.log(`Verified ${copy}`);
 }
 
+function filesUnder(dir) {
+    return readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)));
+}
+
+// Pixel Vision OS ships with the Desktop runner only, mounted at /PixelVisionOS/.
+function checkPixelVisionOS() {
+    const source = path.join(root, 'Disks/PixelVisionOS/System');
+    const output = path.join(root, 'Runners/Desktop/bin/Debug/Content/PixelVisionOS');
+    const files = filesUnder(source).filter((file) => !file.endsWith('.bak'));
+    assert.ok(files.length > 0, 'No Pixel Vision OS files found');
+    for (const file of files) {
+        assert.deepEqual(readFileSync(path.join(output, file)), readFileSync(path.join(source, file)), `PixelVisionOS/${file}`);
+    }
+    const bios = JSON.parse(readFileSync(path.join(root, 'Content/bios.json'), 'utf8'));
+    assert.match(bios.AutoRun, /^\/PixelVisionOS\//, 'bios.json AutoRun should point into the OS');
+    const autoRun = path.join(output, bios.AutoRun.replace(/^\/PixelVisionOS\//, ''));
+    assert.ok(existsSync(path.join(autoRun, 'info.json')), `AutoRun target missing from output: ${bios.AutoRun}`);
+    console.log(`Verified ${files.length} Pixel Vision OS files and AutoRun ${bios.AutoRun}`);
+}
+
 try {
     run('dotnet', 'build', 'PixelVision8.sln', '--nologo');
+    checkPixelVisionOS();
     run(process.execPath, gulp, 'build-csharp-runner-task', 'build-dotnet-template');
 
     checkCopy('Runners/Desktop/bin/Debug/Pixel Vision 8.dll', 'App/Libs/Pixel Vision 8.dll');
@@ -43,6 +66,8 @@ try {
     ]) {
         assert.ok(existsSync(path.join(game, 'App/bin/Debug', file)), `Missing generated output: ${file}`);
     }
+    assert.ok(!existsSync(path.join(game, 'App/bin/Debug/Content/PixelVisionOS/Tools/WorkspaceTool')),
+        'Generated games must not include Pixel Vision OS');
     console.log('Runner and generated project build smoke tests passed.');
 } finally {
     rmSync(scratch, { recursive: true, force: true });
