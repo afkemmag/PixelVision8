@@ -68,6 +68,8 @@ The optional `Disks/APIExamples`, `ArtPacks`, `Demoscene`, `Games`, and `TinyCar
 
 Existing user BIOS settings override the bundled defaults. If an older `AutoRun` path prevents startup, close PV8 and update that setting to `/PixelVisionOS/Tools/WorkspaceTool/`; see [BIOS](Docs/bios.md).
 
+**Upgrading from an earlier build of this fork:** earlier builds stored projects in `<Documents>/PixelVision8/Games/`. The bundled BIOS now uses `<Documents>/PixelVision8/Workspace/`, the folder Pixel Vision OS and its tools expect, so projects in `Games` no longer appear in Workspace Explorer. Nothing is deleted. Close PV8 and move or copy your project folders from `Games` into `Workspace`. Do not set `WorkspaceDir` back to `Games`: the folder is mounted under its own name (`/Games/`), and the OS tools only look in `/Workspace/`. See [Workspace](Docs/workspace.md#upgrading-from-the-games-folder).
+
 ## Credits
 
 Pixel Vision 8 was created by Jesse Freeman ([@jessefreeman](http://twitter.com/jessefreeman)) in collaboration with Christina-Antoinette Neofotistou ([@CastPixel](http://twitter.com/CastPixel)) for art, and Christer Kaitila ([@McFunkypants](http://twitter.com/McFunkypants)) for music. 
