@@ -14,13 +14,12 @@ using System.Collections.Generic;
 namespace PixelVision8.Runner
 {
     /// <summary>
-    ///     Decisions for the opt-in restricted mode (BIOS setting <c>"RestrictedMode": "True"</c>).
-    ///     Restricted mode is an in-process hardening layer for game disks. It is NOT a security
-    ///     boundary: game code still runs inside the runner process. See Docs/security.md.
+    ///     Opt-in restricted mode (BIOS <c>"RestrictedMode": "True"</c>): in-process hardening for game
+    ///     disks, NOT a security boundary. See Docs/security.md.
     /// </summary>
     public static class RestrictedModePolicy
     {
-        /// <summary>BIOS key that turns restricted mode on. Absent or anything but "true" means off.</summary>
+        /// <summary>BIOS key; only "true" (any case) turns restricted mode on.</summary>
         public const string BiosKey = "RestrictedMode";
 
         /// <summary>Virtual mount that holds Pixel Vision OS (boot, load, error and editor tools).</summary>
@@ -34,9 +33,8 @@ namespace PixelVision8.Runner
             bool.TryParse(biosValue?.Trim(), out var enabled) && enabled;
 
         /// <summary>
-        ///     True when <paramref name="path" /> is a Pixel Vision OS tool under the /PixelVisionOS/ mount.
-        ///     These keep full access in restricted mode. Anything else, including paths that only look
-        ///     similar (other case, "." or ".." segments, backslashes), is treated as a game.
+        ///     True for an OS tool under /PixelVisionOS/ (full access). Lookalike paths (other case,
+        ///     "." or ".." segments, backslashes) return false.
         /// </summary>
         public static bool IsSystemPath(string path)
         {

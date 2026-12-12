@@ -74,7 +74,7 @@ public class ExampleDiskTests
     [MemberData(nameof(LuaGames))]
     public void LuaExampleRunsHeadless(string game) => RunLuaExample(game, restricted: false);
 
-    // Restricted mode (soft sandbox + game-facing APIs only) must not break any shipped example.
+    // Every shipped example must also run in restricted mode.
     [Theory]
     [MemberData(nameof(LuaGames))]
     public void LuaExampleRunsHeadlessInRestrictedMode(string game) => RunLuaExample(game, restricted: true);

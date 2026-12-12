@@ -37,10 +37,8 @@ namespace PixelVision8.Player
         public readonly string DefaultScriptPath = "code";
 
         /// <summary>
-        ///     Restricted mode (opt-in, see RestrictedModePolicy). Set it before the chip is activated: the
-        ///     script is created on first use. When true the script gets MoonSharp's soft sandbox (no io, no
-        ///     os system functions, no load/loadfile/dofile) and only the game-facing runner APIs. This is a
-        ///     hardening layer, not a security boundary.
+        ///     Opt-in restricted mode (see RestrictedModePolicy). Set before the chip activates. When true the
+        ///     script gets MoonSharp's soft sandbox and only the game-facing runner APIs.
         /// </summary>
         public bool Restricted { get; set; }
 
@@ -55,8 +53,7 @@ namespace PixelVision8.Player
             }
         }
 
-        // Same body as MoonSharp's LoadModule.require, but the module loader is passed in as a closure
-        // instead of the global __require_clr_impl, so the restricted script gains no extra global.
+        // MoonSharp's LoadModule.require, but with the loader as a closure so no __require_clr_impl global is added.
         private const string RestrictedRequireFactory = @"
 return function(requireModule)
     return function(modulename)
@@ -80,15 +77,12 @@ end";
         {
             var script = new Script(CoreModules.Preset_SoftSandbox);
 
-            // MoonSharp's built-in loaders (FileSystemScriptLoader on .NET) read host files. The Desktop runner
-            // replaces the default with its virtual-filesystem ScriptLoaderUtil; if nothing did, refuse instead
-            // of falling back to the host filesystem.
+            // MoonSharp's default loader reads host files. Refuse unless a virtual-filesystem loader is installed.
             if (script.Options.ScriptLoader == null ||
                 script.Options.ScriptLoader.GetType().Namespace == "MoonSharp.Interpreter.Loaders")
                 script.Options.ScriptLoader = new RestrictedScriptLoader();
 
-            // The soft sandbox drops LoadMethods, which also removes require. Put back require only; it
-            // resolves modules through the script's own loader, never through the host filesystem.
+            // The soft sandbox drops LoadMethods, including require. Restore require only.
             var factory = script.DoString(RestrictedRequireFactory, null, "restricted-require");
             var requireModule = DynValue.NewCallback((context, args) =>
                 context.GetScript().RequireModule(args.AsType(0, "require", DataType.String, false).String));

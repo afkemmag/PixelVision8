@@ -1269,7 +1269,7 @@ namespace PixelVision8.Runner
             ActiveEngine.GameChip.EnableBackKey(true);
         }
 
-        // Set by Load for the disk being configured; true only in restricted mode for non-OS disks.
+        // True while Load configures a non-OS disk in restricted mode.
         private bool activeGameRestricted;
 
         // TODO need to change this to accept a workspace path?
@@ -1461,9 +1461,8 @@ namespace PixelVision8.Runner
 
                 // Console.WriteLine("Final Type " + metaData["runnerType"]);
 
-                // Restricted mode (opt-in BIOS setting, off by default): Pixel Vision OS tools under
-                // /PixelVisionOS/ keep full access; every other disk is treated as a game. C# games always run
-                // with full trust, so they are refused before anything is compiled.
+                // Restricted mode: OS tools keep full access; other disks are games. C# games can't be
+                // restricted, so they are refused before compiling.
                 activeGameRestricted =
                     RestrictedModePolicy.IsEnabled(bios.ReadBiosData(RestrictedModePolicy.BiosKey, "False")) &&
                     !RestrictedModePolicy.IsSystemPath(path);

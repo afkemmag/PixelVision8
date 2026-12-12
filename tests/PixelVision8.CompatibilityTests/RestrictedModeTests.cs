@@ -10,11 +10,8 @@ using Xunit;
 
 namespace PixelVision8.CompatibilityTests;
 
-// Restricted mode (BIOS "RestrictedMode": "True") drives the real DesktopRunner.Load path: the real
-// WorkspaceServicePlus mounts, info.json runnerType detection, ConfigureEngine, LuaGameChip, LuaService
-// registration and ScriptLoaderUtil. Only the MonoGame/window boundary is skipped: the runner is created
-// without running its constructor (no window, no graphics device, no debug server on port 1985) and
-// error screens are recorded instead of loading the ErrorTool.
+// Drives the real DesktopRunner.Load path. The runner is created without its constructor (no window,
+// graphics device or port 1985 listener) and error screens are recorded instead of loading the ErrorTool.
 [Collection("Example disks")]
 public sealed class RestrictedModeTests : IDisposable
 {
@@ -22,7 +19,7 @@ public sealed class RestrictedModeTests : IDisposable
     private const string CSharpGamePath = "/Disks/CSharpGame/";
     private const string ToolPath = "/PixelVisionOS/Tools/FakeTool/";
 
-    // LuaService globals a game must not see in restricted mode (task list plus every other tool API).
+    // LuaService globals a restricted game must not see.
     private static readonly string[] BlockedServiceApis =
     {
         "SaveText", "SaveImage", "Save", "SaveTextToFile", "CreateDirectory", "MoveTo", "CopyTo", "Delete",
@@ -40,9 +37,7 @@ public sealed class RestrictedModeTests : IDisposable
     private static readonly string[] AllowedServiceApis =
         { "ControllerConnected", "SystemName", "SystemVersion", "CurrentTime", "OperatingSystem" };
 
-    // Every global a Lua disk sees on master today (Preset_Default + LuaGameChip + LuaService in
-    // Playing mode). Captured by running this harness against unmodified origin/master 4b9b45f;
-    // default mode and OS tools must keep exactly this set.
+    // Every global a Lua disk sees on master 4b9b45f. Default mode and OS tools must keep exactly this set.
     private static readonly string[] FullTrustGlobals =
     {
         "AddScript", "BackgroundColor", "BackgroundScriptData", "BitArray", "Brightness", "Button", "Buttons", "CalculateDistance",
@@ -167,8 +162,7 @@ public sealed class RestrictedModeTests : IDisposable
         Assert.False(File.Exists(Path.Combine(_root, "User", "pwned.txt")));
         Assert.Equal("", runner.bios.ReadBiosData("AutoRun", ""));
 
-        // Nothing beyond the allow-list leaks in: every LuaService global an OS tool gets is either
-        // allowed or absent.
+        // Every LuaService global an OS tool gets is either allowed or absent.
         var full = GlobalNames(LoadLua(NewRunner(restricted: true), ToolPath).LuaScript);
         var restrictedNames = GlobalNames(script);
         foreach (var name in full.Except(restrictedNames))
@@ -193,8 +187,7 @@ public sealed class RestrictedModeTests : IDisposable
         Assert.Equal("PixelVision8", script.DoString("return SystemName()").String);
         Assert.Equal("2.0.0", script.DoString("return SystemVersion()").String);
 
-        // require resolves /Game/helper.lua and LoadScript resolves /Game/Src/extra.lua through ScriptLoaderUtil;
-        // shared libraries under the OS Libs folder are still reachable.
+        // require and LoadScript resolve through ScriptLoaderUtil; shared OS libraries still load.
         chip.LoadScript(chip.DefaultScriptPath);
         Assert.Equal(41, script.Globals.Get("loadedHelper").Number);
         Assert.Equal(1, script.Globals.Get("loadedExtra").Number);
@@ -257,7 +250,7 @@ public sealed class RestrictedModeTests : IDisposable
         Assert.Equal(DataType.Table, script.Globals.Get("io").Type);
         Assert.Equal(DataType.ClrFunction, script.Globals.Get("ReadBiosData").Type);
 
-        // Full trust really works: write through Lua io, read the BIOS, save a workspace file.
+        // Full trust: Lua io, BIOS reads and workspace writes work.
         var hostFile = Path.Combine(_root, "full-trust.txt").Replace("\\", "/");
         script.DoString($"local f = io.open('{hostFile}', 'w') f:write('ok') f:close()");
         Assert.Equal("ok", File.ReadAllText(hostFile));
@@ -275,7 +268,7 @@ public sealed class RestrictedModeTests : IDisposable
 
         runner.Load(CSharpGamePath, RunnerMode.Playing, new Dictionary<string, string>());
 
-        // The broken code.cs reached Roslyn, exactly as before.
+        // The broken code.cs reached Roslyn.
         Assert.True(runner.Errors.Any(e => e.Contains("code.cs", StringComparison.Ordinal)), string.Join("\n", runner.Errors));
         Assert.DoesNotContain(runner.Errors, e => e.Contains("Restricted mode", StringComparison.Ordinal));
     }
@@ -337,8 +330,7 @@ public sealed class RestrictedModeTests : IDisposable
             string.Join("\n", runner.Errors));
         Assert.Empty(runner.Errors);
         var chip = Assert.IsType<LuaGameChip>(runner.Engine!.GameChip);
-        // DesktopRunner.CreateLoadService installs ScriptLoaderUtil as Script.DefaultOptions.ScriptLoader;
-        // set it per script here so tests do not change the process-wide default.
+        // Set the loader per script so tests don't change the process-wide default.
         if (useWorkspaceLoader) chip.LuaScript.Options.ScriptLoader = new ScriptLoaderUtil(runner.workspaceService);
         return chip;
     }

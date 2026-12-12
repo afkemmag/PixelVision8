@@ -6,9 +6,8 @@ namespace PixelVision8.Runner
     public partial class LuaService
     {
         /// <summary>
-        ///     The complete list of LuaService globals a restricted game disk gets. Everything here is
-        ///     read-only information or controller state. Game chip APIs (drawing, sound, input, the game's
-        ///     own save data, LoadScript/AddScript, ...) are registered by LuaGameChip and are not affected.
+        ///     All LuaService globals a restricted game gets: read-only info and controller state.
+        ///     Game chip APIs come from LuaGameChip and are unaffected.
         /// </summary>
         public static readonly string[] RestrictedGameApis =
         {
@@ -17,8 +16,7 @@ namespace PixelVision8.Runner
 
         partial void RegisterRestrictedServices(Script luaScript)
         {
-            // print() goes to the runner log, as in RegisterDebug. DebuggerAttached is not registered:
-            // it only exists while the runner is loading, which is the LoadTool, never a game.
+            // print() goes to the runner log. DebuggerAttached is left out: only the LoadTool uses it.
             luaScript.Options.DebugPrint = runner.DisplayWarning;
 
             luaScript.Globals["ControllerConnected"] = new Func<int, bool>(runner.IsControllerConnected);
