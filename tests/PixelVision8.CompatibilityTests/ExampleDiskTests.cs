@@ -95,9 +95,13 @@ public class ExampleDiskTests
             engine.RunGame();
             RunFrames(engine);
         }
-        catch (InterpreterException e)
+        catch (InterpreterException e) when (e.InnerException is not Microsoft.Xna.Framework.Audio.NoAudioHardwareException)
         {
             Assert.Fail($"{game}: {e.DecoratedMessage ?? e.Message}");
+        }
+        catch (Exception e) when (IsMissingAudioDevice(e))
+        {
+            SkipWithoutAudio(game, e);
         }
 
         AssertFrameNotBlank(game, engine);
@@ -134,9 +138,16 @@ public class ExampleDiskTests
         var engine = NewEngine();
         engine.ActivateChip("GameChip", (AbstractChip)Activator.CreateInstance(gameType)!);
         LoadFiles(workspace, engine);
-        engine.ResetGame();
-        engine.RunGame();
-        RunFrames(engine);
+        try
+        {
+            engine.ResetGame();
+            engine.RunGame();
+            RunFrames(engine);
+        }
+        catch (Exception e) when (IsMissingAudioDevice(e))
+        {
+            SkipWithoutAudio(game, e);
+        }
         AssertFrameNotBlank(game, engine);
     }
 
@@ -199,6 +210,20 @@ public class ExampleDiskTests
         loadService.ParseFiles(files.ToArray(), engine, flags);
         loadService.LoadAll();
     }
+
+    // Song examples (PlaySong, PauseSong, ...) need a real audio device: MonoGame throws
+    // NoAudioHardwareException on machines without one, such as the Linux and Windows CI
+    // runners. Report those as skipped there instead of failing; they still run wherever an
+    // audio device exists (developer machines, the macOS runner). Any other error still fails.
+    private static bool IsMissingAudioDevice(Exception e)
+    {
+        for (var current = e; current != null; current = current.InnerException)
+            if (current is Microsoft.Xna.Framework.Audio.NoAudioHardwareException) return true;
+        return false;
+    }
+
+    private static void SkipWithoutAudio(string game, Exception e) =>
+        Assert.Skip($"{game}: no audio device on this machine ({e.GetType().Name}: {e.Message})");
 
     private static void RunFrames(PixelVision engine)
     {
