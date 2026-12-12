@@ -34,7 +34,7 @@ public class PaintToolCompatibilityTests
         workspace.AddMount(new(WorkspacePath.Parse("/PixelVisionOS/"), new PhysicalFileSystem(root)));
         workspace.osLibPath = WorkspacePath.Parse("/PixelVisionOS/Libs/");
         var loader = new ScriptLoaderUtil(workspace);
-        foreach (var name in new[] { "pixel-vision-ui-utils-v2", "pixel-vision-os-v2", "paint-tool", "import-colors", "index-colors", "picker-panel", "canvas-panel", "drop-down-menu" })
+        foreach (var name in new[] { "pixel-vision-ui-utils-v2", "pixel-vision-os-v2", "paint-tool", "import-colors", "index-colors", "picker-panel", "canvas-panel", "drop-down-menu", "color-editor-modal" })
             script.DoString((string)loader.LoadFile(loader.ResolveFileName(name, null), null));
         script.DoString("""
             palette = {}
@@ -273,6 +273,137 @@ public class PaintToolCompatibilityTests
             local p = tool.selectedPixelData:GetPixels()
             assert(p[1] == 0 and p[2] == 1 and p[3] == 2 and p[4] == 3)
             assert(tool.pickerMode == ColorMode)
+            """);
+    }
+
+    // The hover outline canvas is rebuilt on every zoom change but never flattened in between, so draw
+    // requests queued at the previous size must not be replayed into the resized canvas.
+    [Theory]
+    [InlineData("1,2")]
+    [InlineData("0.5,1,2,4")]
+    public void ZoomChangeRebuildsCursorOutlineWithoutStaleRings(string scales)
+    {
+        var script = CreateScript();
+        script.Globals["scales"] = scales;
+        script.DoString("""
+            function Clamp(v, low, high) return math.max(low, math.min(v, high)) end
+            editorUI.ChangeSlider = function() end
+            editorUI.RebuildMetaSpriteCache = function() end
+            tool.imageLayerCanvas = NewCanvas(64, 64)
+            tool.viewportRect = NewRect(8, 56, 224, 152)
+            tool.scaledViewport = NewRect(0, 0, 0, 0)
+            tool.boundaryRect = NewRect(0, 0, 0, 0)
+            tool.hSliderData = {value = 0}
+            tool.vSliderData = {value = 0}
+            tool.scaleMode = 1
+            tool.overCanvas = NewCanvas(8, 8)
+            SetCanvasStroke(tool.overCanvas, 0, 1)
+            for s in string.gmatch(scales, '[^,]+') do tool:ChangeScale(tonumber(s)) end
+            """);
+        var outline = (Canvas)script.Globals.Get("tool").Table.Get("overCanvas").UserData.Object;
+        var last = double.Parse(scales.Split(',')[^1], System.Globalization.CultureInfo.InvariantCulture);
+        var size = (int)(8 * last) + 6;
+        Assert.Equal(size, outline.Width);
+        Assert.Equal(size, outline.Height);
+        var expected = new Canvas(size, size);
+        expected.SetStroke(1, 1); // SetCanvasStroke(canvas, 0) == raw pixel 1
+        expected.DrawRectangle(0, 0, size, size);
+        expected.DrawRectangle(2, 2, size - 4, size - 4);
+        Assert.Equal(expected.GetPixels(), outline.GetPixels());
+    }
+
+    [Fact]
+    public void ColorEditorTitleBarSpansTheModalWidth()
+    {
+        var script = CreateScript();
+        var canvas = new Canvas(240, 192);
+        script.Globals["real"] = canvas;
+        Run(script, """
+            function DrawMetaSprite() end
+            DrawMode = DrawMode or {TilemapCache = 1}
+            function FindMetaSpriteId() return 0 end
+            editorUI.ChangeInputField = function() end
+            editorUI.Invalidate = function() end
+            editorUI.ClearGroupSelections = function() end
+            editorUI.SelectToggleButton = function() end
+            local modal = setmetatable({buttons = {}, invalidateUI = {}, colorModeRadioGroupData = {currentSelection = 1}, rect = {x = 8, y = 20, w = 240, h = 192}}, EditColorModal)
+            function modal:Invalidate() end
+            -- Real Canvas for pixels; text rendering needs the font chip, which is outside this test.
+            modal.canvas = {width = real.Width, height = real.Height,
+                Fill = function(_, ...) real:Fill(...) end,
+                DrawText = function() end, DrawPixels = function() end}
+            modal:Open('FF0000', {}, MaskColor(), 'Edit Color')
+            """);
+        var pixels = canvas.GetPixels();
+        var bar = Enumerable.Range(0, 240).Select(x => pixels[4 * 240 + x]).ToArray();
+        Assert.All(bar, p => Assert.Equal(7, p)); // CanvasColor(6)
+        Assert.All(Enumerable.Range(0, 192).Where(y => y != 4), y => Assert.NotEqual(7, pixels[y * 240]));
+    }
+
+    // Surface the Lua line in failures instead of a bare ScriptRuntimeException.
+    private static void Run(Script script, string code)
+    {
+        try { script.DoString(code); }
+        catch (InterpreterException e) { throw new Xunit.Sdk.XunitException(e.DecoratedMessage ?? e.Message); }
+    }
+
+    [Fact]
+    public void ShippedScriptsHaveNoDebugPrints()
+    {
+        var root = Path.Combine(AppContext.BaseDirectory, "Fixtures", "PixelVisionOS");
+        using var workspace = new WorkspaceService(new(WorkspacePath.Parse("/Game/"), new PhysicalFileSystem(Path.Combine(root, "Tools", "PaintTool"))));
+        workspace.AddMount(new(WorkspacePath.Parse("/PixelVisionOS/"), new PhysicalFileSystem(root)));
+        workspace.osLibPath = WorkspacePath.Parse("/PixelVisionOS/Libs/");
+        var loader = new ScriptLoaderUtil(workspace);
+        var call = new System.Text.RegularExpressions.Regex(@"(?<![\w.:])(print|DebugLog|trace)\s*\(");
+        var found = new List<string>();
+        var files = Directory.GetFiles(Path.Combine(root, "Tools", "PaintTool", "Src"), "*.lua");
+        Assert.NotEmpty(files);
+        foreach (var file in files)
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            var source = (string)loader.LoadFile(loader.ResolveFileName(name, null), null);
+            source = System.Text.RegularExpressions.Regex.Replace(source, @"--\[(=*)\[.*?\]\1\]", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+            var lines = source.Split('\n');
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var code = lines[i];
+                var comment = code.IndexOf("--", StringComparison.Ordinal);
+                if (comment >= 0) code = code[..comment];
+                if (call.IsMatch(code)) found.Add($"{name}.lua: {lines[i].Trim()}");
+            }
+        }
+        Assert.Empty(found);
+    }
+
+    [Fact]
+    public void InfoJsonIdentifiesPaintToolAndKeepsItsFileAssociations()
+    {
+        var root = Path.Combine(AppContext.BaseDirectory, "Fixtures", "PixelVisionOS");
+        var info = (Dictionary<string, object>)Json.Deserialize(File.ReadAllText(Path.Combine(root, "Tools", "PaintTool", "info.json")));
+        Assert.Equal("PaintTool", info["name"]);
+        Assert.DoesNotContain("goes here", (string)info["description"], StringComparison.OrdinalIgnoreCase);
+
+        // Workspace Explorer opens files through the editType map built by the real FindEditors.
+        var script = CreateScript();
+        UserData.RegisterType<WorkspacePath>();
+        using var workspace = new WorkspaceService(new(WorkspacePath.Parse("/PixelVisionOS/"), new PhysicalFileSystem(root)));
+        script.Globals["NewWorkspacePath"] = (Func<string, WorkspacePath>)WorkspacePath.Parse;
+        script.Globals["DiskPaths"] = (Func<WorkspacePath[]>)(() => Array.Empty<WorkspacePath>());
+        script.Globals["PathExists"] = (Func<WorkspacePath, bool>)workspace.Exists;
+        script.Globals["GetEntities"] = (Func<WorkspacePath, List<WorkspacePath>>)(p => workspace.GetEntities(p).OrderBy(o => o.EntityName, StringComparer.OrdinalIgnoreCase).ToList());
+        script.Globals["ReadJson"] = (Func<WorkspacePath, Dictionary<string, object>>)(p => Json.Deserialize(workspace.ReadTextFromFile(p)) as Dictionary<string, object>);
+        script.DoString("""
+            local editors = PixelVisionOS:FindEditors()
+            for _, key in ipairs({'colors', 'sprites', 'tiles', 'png', 'font'}) do
+                local path = editors[key]
+                if key == 'tiles' then
+                    assert(path ~= nil, 'no editor for tiles')
+                else
+                    assert(path == '/PixelVisionOS/Tools/PaintTool/', key .. ' -> ' .. tostring(path))
+                end
+            end
+            assert(editors['lua'] == '/PixelVisionOS/Tools/CodeTool/', 'code files moved off the Code Tool')
             """);
     }
 }

@@ -308,7 +308,8 @@ function EditColorModal:Open( ... )
 
     self.colorCache = colorCache
     
-    self.canvas:Fill(CanvasColor(6), 0, 4, 1, self.canvas.width)
+    -- Fill(color, x, y, width, height): the title bar spans the modal's width and is 1 pixel tall
+    self.canvas:Fill(CanvasColor(6), 0, 4, self.canvas.width, 1)
     
     local tmpX = (self.canvas.width - (#self.title * 4)) * .5
 

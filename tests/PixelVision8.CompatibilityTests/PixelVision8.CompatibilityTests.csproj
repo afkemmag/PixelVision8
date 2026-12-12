@@ -23,6 +23,8 @@
           Link="Fixtures/PixelVisionOS/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Disks/PixelVisionOS/System/Tools/TilemapTool/*.png;../../Disks/PixelVisionOS/System/Tools/TilemapTool/*.json"
           Link="Fixtures/PixelVisionOS/Tools/TilemapTool/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Disks/PixelVisionOS/System/Tools/**/info.json" Exclude="../../Disks/PixelVisionOS/System/Tools/TilemapTool/info.json"
+          Link="Fixtures/PixelVisionOS/Tools/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Content/PixelVisionOS/Tools/**/*.lua"
           Link="Fixtures/PixelVisionOS/Tools/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -739,10 +739,14 @@ function PaintTool:ChangeScale(value)
   self.gridSize = 8 * self.scale
 
 
-  self.overCanvas.Resize(self.gridSize + 6, self.gridSize + 6)
-  self.overCanvas.Clear(15)
-  self.overCanvas.DrawRectangle(0, 0, self.overCanvas.Width, self.overCanvas.Height);
-  self.overCanvas.DrawRectangle(2, 2, self.overCanvas.Width-4, self.overCanvas.Height-4);
+  -- Rebuild the cursor outline at the new grid size. Canvas draw calls are queued until the canvas is
+  -- flattened, and Resize/Clear do not drop that queue, so reusing the old canvas replayed the previous
+  -- zoom's rectangles into the new one and left stale rings behind. Clear() also takes no color argument.
+  local outlineSize = self.gridSize + 6
+  self.overCanvas = NewCanvas(outlineSize, outlineSize)
+  SetCanvasStroke(self.overCanvas, 0, 1)
+  self.overCanvas:DrawRectangle(0, 0, outlineSize, outlineSize)
+  self.overCanvas:DrawRectangle(2, 2, outlineSize - 4, outlineSize - 4)
 
   self:InvalidateCanvas()
 
@@ -1339,8 +1343,6 @@ function PaintTool:InvalidateBackground()
 
     -- Mode 3 shows the background color
     else
-
-      print("test",self.backgroundColorId, self.colorOffset)
 
       -- Raw canvas pixel: drawn with colorOffset 0, it shows palette color backgroundColorId + colorOffset - 1,
       -- the same color the picker shows for backgroundColorId (colorOffset includes the raw-pixel shift)

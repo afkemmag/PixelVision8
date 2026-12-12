@@ -1,7 +1,7 @@
 {
-  "name": "CodeTool",
+  "name": "PaintTool",
   "ext": ".pvt",
-  "description": "Game description goes here.",
+  "description": "Edit a game's colors, sprites, tiles and fonts, and other PNG images.",
   "version": "0.6.4",
   "gpuChip": "PV8",
   "cartChip": "PV8",
