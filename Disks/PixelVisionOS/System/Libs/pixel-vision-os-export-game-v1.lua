@@ -166,16 +166,39 @@ function PixelVisionOS:UpdateDiskExport()
             -- Remove the callback from the UI update loop
             pixelVisionOS:RemoveUI("UpdateDiskExport")
 
+            local quitTool = self.OnCloseBuildModalCallback
+            self.OnCloseBuildModalCallback = nil
+
+            -- Only offer to open the build folder when there is a build to show.
+            if(success ~= true or path == nil) then
+
+                local buttons =
+                {
+                    {
+                        name = "modalokbutton",
+                        action = function(target)
+                            target.onParentClose()
+                        end,
+                        key = Keys.Enter,
+                        tooltip = "Press 'enter' to close"
+                    }
+                }
+
+                pixelVisionOS:ShowMessageModal("Build Failed", message, 160, buttons)
+
+                return
+
+            end
+
             local buttons = 
             {
                 {
                     name = "modalyesbutton",
                     action = function(target)
                         target.onParentClose()
-                        self:OpenPath(path)
-                        -- if(self.OnCloseBuildModalCallback ~= nil) then
-                        --     self.OnCloseBuildModalCallback(response)
-                        -- end
+                        -- quitTool lets the calling tool leave through its own quit flow
+                        -- (for example InfoTool's unsaved-changes prompt).
+                        self:OpenPath(path, quitTool)
                     end,
                     key = Keys.Enter,
                     tooltip = "Press 'enter' to open the build folder"
@@ -190,7 +213,7 @@ function PixelVisionOS:UpdateDiskExport()
                 }
             }
 
-            pixelVisionOS:ShowMessageModal("Build " .. (success == true and "Complete" or "Failed"), message .. " Do you want to go to the new build folder?", 160, buttons)--false,
+            pixelVisionOS:ShowMessageModal("Build Complete", message .. " Do you want to go to the new build folder?", 160, buttons)--false,
 
             --     function()
             --         if(success == true) then

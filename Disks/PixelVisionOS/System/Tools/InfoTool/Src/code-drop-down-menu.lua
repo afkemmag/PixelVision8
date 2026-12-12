@@ -69,7 +69,9 @@ function InfoTool:EditJSON()
 
 end
 
-function InfoTool:OnQuit()
+-- metaData is optional and is handed to the tool being returned to
+-- (for example overrideLastPath after a build).
+function InfoTool:OnQuit(metaData)
 
   if(self.invalid == true) then
 
@@ -77,12 +79,12 @@ function InfoTool:OnQuit()
       -- Accept
       function(target)
         self:OnSave()
-        QuitCurrentTool()
+        QuitCurrentTool(metaData)
       end,
       -- Decline
       function (target)
         -- Quit the tool
-        QuitCurrentTool()
+        QuitCurrentTool(metaData)
       end,
       -- Cancel
       function(target)
@@ -92,7 +94,7 @@ function InfoTool:OnQuit()
 
   else
       -- Quit the tool
-      QuitCurrentTool()
+      QuitCurrentTool(metaData)
   end
 
 end
