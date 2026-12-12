@@ -116,8 +116,12 @@ function ProgressModal:UpdateMessage(message, percent)
 
   width = width * percent
 
-  -- Progress
-  self.canvas:Fill(CanvasColor(6), startX + 1, startY + 9, width - 2, 6)
+  -- Progress. Canvas:Fill() on the current engine draws at least a 1x1 block even for a zero or
+  -- negative size, so 0% left a 1-pixel bar; only fill when there is something to draw.
+  local fillWidth = math.floor(width) - 2
+  if(fillWidth > 0) then
+    self.canvas:Fill(CanvasColor(6), startX + 1, startY + 9, fillWidth, 6)
+  end
 
 
   self.canvas:DrawPixels(self.rect.x, self.rect.y, DrawMode.TilemapCache)
