@@ -35,8 +35,12 @@ namespace PixelVision8.Player
                 // Look to see if there are any lua services registered in the game engine
                 var luaService = Player.GetService(typeof(LuaService).FullName) as LuaService;
 
-                // Run the lua service to configure the script
-                luaService.ConfigureScript(LuaScript);
+                // Run the lua service to configure the script. Restricted game disks only get the
+                // game-facing subset; everything else is registered exactly as before.
+                if (Restricted)
+                    luaService.ConfigureRestrictedScript(LuaScript);
+                else
+                    luaService.ConfigureScript(LuaScript);
             }
             catch
             {
@@ -99,6 +103,19 @@ namespace PixelVision8.Runner
             }
 
         }
+
+        /// <summary>
+        ///     Restricted mode: registers only the game-facing runner APIs (see RegisterRestrictedServices in
+        ///     LuaService.Restricted.cs) instead of every [RegisterLuaService] method. Tool, workspace, BIOS,
+        ///     clipboard, disk, game-loading and background-script APIs are not registered.
+        /// </summary>
+        public virtual void ConfigureRestrictedScript(Script luaScript)
+        {
+            RegisterRestrictedServices(luaScript);
+        }
+
+        // Implemented by runners that provide game-facing services (Desktop runner); a no-op elsewhere.
+        partial void RegisterRestrictedServices(Script luaScript);
 
     }
 }

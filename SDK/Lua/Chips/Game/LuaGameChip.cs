@@ -36,14 +36,76 @@ namespace PixelVision8.Player
         private Script _luaScript;
         public readonly string DefaultScriptPath = "code";
 
+        /// <summary>
+        ///     Restricted mode (opt-in, see RestrictedModePolicy). Set it before the chip is activated: the
+        ///     script is created on first use. When true the script gets MoonSharp's soft sandbox (no io, no
+        ///     os system functions, no load/loadfile/dofile) and only the game-facing runner APIs. This is a
+        ///     hardening layer, not a security boundary.
+        /// </summary>
+        public bool Restricted { get; set; }
+
         public Script LuaScript
         {
             get
             {
-                if (_luaScript == null) _luaScript = new Script(CoreModules.Preset_Default);
+                if (_luaScript == null)
+                    _luaScript = Restricted ? CreateRestrictedScript() : new Script(CoreModules.Preset_Default);
 
                 return _luaScript;
             }
+        }
+
+        // Same body as MoonSharp's LoadModule.require, but the module loader is passed in as a closure
+        // instead of the global __require_clr_impl, so the restricted script gains no extra global.
+        private const string RestrictedRequireFactory = @"
+return function(requireModule)
+    return function(modulename)
+        if (package == nil) then package = { }; end
+        if (package.loaded == nil) then package.loaded = { }; end
+        local m = package.loaded[modulename];
+        if (m ~= nil) then
+            return m;
+        end
+        local func = requireModule(modulename);
+        local res = func(modulename);
+        if (res == nil) then
+            res = true;
+        end
+        package.loaded[modulename] = res;
+        return res;
+    end
+end";
+
+        private static Script CreateRestrictedScript()
+        {
+            var script = new Script(CoreModules.Preset_SoftSandbox);
+
+            // MoonSharp's built-in loaders (FileSystemScriptLoader on .NET) read host files. The Desktop runner
+            // replaces the default with its virtual-filesystem ScriptLoaderUtil; if nothing did, refuse instead
+            // of falling back to the host filesystem.
+            if (script.Options.ScriptLoader == null ||
+                script.Options.ScriptLoader.GetType().Namespace == "MoonSharp.Interpreter.Loaders")
+                script.Options.ScriptLoader = new RestrictedScriptLoader();
+
+            // The soft sandbox drops LoadMethods, which also removes require. Put back require only; it
+            // resolves modules through the script's own loader, never through the host filesystem.
+            var factory = script.DoString(RestrictedRequireFactory, null, "restricted-require");
+            var requireModule = DynValue.NewCallback((context, args) =>
+                context.GetScript().RequireModule(args.AsType(0, "require", DataType.String, false).String));
+            script.Globals["require"] = script.Call(factory, requireModule);
+
+            return script;
+        }
+
+        private sealed class RestrictedScriptLoader : MoonSharp.Interpreter.Loaders.IScriptLoader
+        {
+            public object LoadFile(string file, Table globalContext) =>
+                throw new ScriptRuntimeException(
+                    "Restricted mode: '" + file + "' can only be loaded through the runner's virtual filesystem.");
+
+            public string ResolveFileName(string filename, Table globalContext) => filename;
+
+            public string ResolveModuleName(string modname, Table globalContext) => modname;
         }
 
         

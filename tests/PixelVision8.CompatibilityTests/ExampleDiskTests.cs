@@ -72,7 +72,14 @@ public class ExampleDiskTests
 
     [Theory]
     [MemberData(nameof(LuaGames))]
-    public void LuaExampleRunsHeadless(string game)
+    public void LuaExampleRunsHeadless(string game) => RunLuaExample(game, restricted: false);
+
+    // Restricted mode (soft sandbox + game-facing APIs only) must not break any shipped example.
+    [Theory]
+    [MemberData(nameof(LuaGames))]
+    public void LuaExampleRunsHeadlessInRestrictedMode(string game) => RunLuaExample(game, restricted: true);
+
+    private static void RunLuaExample(string game, bool restricted)
     {
         if (RunnerOnly.TryGetValue(game, out var reason)) Assert.Skip($"{game}: {reason}");
 
@@ -81,8 +88,9 @@ public class ExampleDiskTests
         workspace.osLibPath = App.AppendDirectory("Libs");
 
         var engine = NewEngine();
-        var chip = new LuaGameChip();
+        var chip = new LuaGameChip { Restricted = restricted };
         engine.ActivateChip("GameChip", chip);
+        Assert.Equal(restricted, chip.LuaScript.Globals.Get("io").IsNil());
         chip.LuaScript.Options.ScriptLoader = new ScriptLoaderUtil(workspace);
 
         LoadFiles(workspace, engine);

@@ -1209,7 +1209,7 @@ namespace PixelVision8.Runner
                 TmpEngine = CreateNewEngine(defaultChips);
 
                 // We need to add the Lua Game Chip after the other chips so the service locator is availible
-                TmpEngine.ActivateChip("GameChip", new LuaGameChip());
+                TmpEngine.ActivateChip("GameChip", new LuaGameChip { Restricted = activeGameRestricted });
 
                 ConfigureServices();
 
@@ -1268,6 +1268,9 @@ namespace PixelVision8.Runner
             // Re-enable back when loading a new game
             ActiveEngine.GameChip.EnableBackKey(true);
         }
+
+        // Set by Load for the disk being configured; true only in restricted mode for non-OS disks.
+        private bool activeGameRestricted;
 
         // TODO need to change this to accept a workspace path?
         public bool Load(string path, RunnerMode newMode = RunnerMode.Playing,
@@ -1457,6 +1460,21 @@ namespace PixelVision8.Runner
                 }
 
                 // Console.WriteLine("Final Type " + metaData["runnerType"]);
+
+                // Restricted mode (opt-in BIOS setting, off by default): Pixel Vision OS tools under
+                // /PixelVisionOS/ keep full access; every other disk is treated as a game. C# games always run
+                // with full trust, so they are refused before anything is compiled.
+                activeGameRestricted =
+                    RestrictedModePolicy.IsEnabled(bios.ReadBiosData(RestrictedModePolicy.BiosKey, "False")) &&
+                    !RestrictedModePolicy.IsSystemPath(path);
+
+                if (activeGameRestricted && !RestrictedModePolicy.UsesLuaRunner(metaData))
+                {
+                    DisplayWarning(RestrictedModePolicy.CSharpRefusedMessage + " Disk: " + path);
+                    DisplayError(ErrorCode.Exception,
+                        new Dictionary<string, string> {{"@{error}", RestrictedModePolicy.CSharpRefusedMessage}});
+                    return false;
+                }
 
                 // Create a new tmpEngine
                 ConfigureEngine(metaData);
