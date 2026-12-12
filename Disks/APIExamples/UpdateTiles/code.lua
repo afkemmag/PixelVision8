@@ -35,6 +35,9 @@ local tileIDs = {}
 
 function Init()
 
+  -- Copy the disk's tilemap.png into the tilemap before reading its tiles
+  LoadTilemap("tilemap")
+
   -- Example Title
   DrawText("UpdateTiles()", 32, 24, DrawMode.TilemapCache, "large", 15)
   DrawText("Lua Example", 32, 32, DrawMode.TilemapCache, "medium", 15, -4)
@@ -51,9 +54,9 @@ function Init()
     -- Check to see if the tile has a sprite
     if(Tile(pos.x, pos.y).SpriteId > - 1) then
 
-      -- Save the tile index value. UpdateTiles() converts ids back to a column,row
-      -- position using TilemapSize().x as the row width, so index with that width.
-      table.insert(tileIDs, CalculateIndex(pos.x, pos.y, TilemapSize().x))
+      -- Save the tile index value (column + row * columns), which is what
+      -- UpdateTiles() expects
+      table.insert(tileIDs, index)
 
     end
   end
