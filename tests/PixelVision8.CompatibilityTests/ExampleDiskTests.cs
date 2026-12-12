@@ -181,6 +181,114 @@ public class ExampleDiskTests
         AssertFrameNotBlank("quick-start after two seconds", engine);
     }
 
+    // UpdateTiles(ids, colorOffset, flag) takes tile indices (column + row * columns), as in v1.0.18.
+    // GameChip.UpdateTiles still rebuilds each position with TilemapSize().X as the row width, but
+    // TilemapSize() returns pixels on master (columns * 8), so every id at row 8 or below lands on the
+    // wrong tile. This asserts the documented behavior; it fails on master until the engine is fixed
+    // (one line: use TilemapChip.Columns as the width in GameChip.UpdateTiles).
+    [Fact(Skip = "Known engine bug: GameChip.UpdateTiles uses TilemapSize().X (pixels) as the row width, " +
+                 "so ids for rows >= 8 hit the wrong tile. Remove this skip when UpdateTiles uses TilemapChip.Columns.")]
+    public void UpdateTilesMapsIdsWithTheTilemapColumnCount()
+    {
+        var engine = NewEngine();
+        engine.ActivateChip("GameChip", new GameChip());
+        using (var workspace = new WorkspaceService(new(Game, new PhysicalFileSystem(Path.Combine(DisksRoot, "APIExamples/UpdateTiles")))))
+        {
+            workspace.AddMount(new(App, new PhysicalFileSystem(AppRoot)));
+            LoadFiles(workspace, engine);
+        }
+        engine.ResetGame();
+
+        var gameChip = engine.GameChip;
+        var columns = engine.TilemapChip.Columns;
+        Assert.True(columns > 8, "need more than 8 columns to tell tile and pixel widths apart");
+        var rows = engine.TilemapChip.Rows;
+        var before = new (int Offset, int Flag)[columns * rows];
+        for (var i = 0; i < before.Length; i++)
+        {
+            var tile = gameChip.Tile(i % columns, i / columns);
+            before[i] = (tile.ColorOffset, tile.Flag);
+        }
+
+        gameChip.UpdateTiles(new[] { 3 + 20 * columns, 5 }, 99, 2);
+
+        Assert.Equal(99, gameChip.Tile(3, 20).ColorOffset);
+        Assert.Equal(2, gameChip.Tile(3, 20).Flag);
+        Assert.Equal(99, gameChip.Tile(5, 0).ColorOffset);
+        Assert.Equal(2, gameChip.Tile(5, 0).Flag);
+        // Only those two tiles change. (On master, 3 + 20 * 255 is read as column 1023 of row 2,
+        // which updates tile (3, 6) instead of (3, 20).)
+        var changed = new List<(int, int)>();
+        for (var i = 0; i < before.Length; i++)
+        {
+            var tile = gameChip.Tile(i % columns, i / columns);
+            if ((tile.ColorOffset, tile.Flag) != before[i]) changed.Add((i % columns, i / columns));
+        }
+        Assert.Equal(new[] { (5, 0), (3, 20) }, changed);
+    }
+
+    [Theory]
+    [InlineData("lua")]
+    [InlineData("cs")]
+    public void UpdateTilesExampleRecolorsExactlyThePaintedTiles(string language)
+    {
+        const string game = "APIExamples/UpdateTiles";
+        var dir = Path.Combine(DisksRoot, game);
+        using var workspace = new WorkspaceService(new(Game, new PhysicalFileSystem(dir)));
+        workspace.AddMount(new(App, new PhysicalFileSystem(AppRoot)));
+        workspace.osLibPath = App.AppendDirectory("Libs");
+
+        var engine = NewEngine();
+        LuaGameChip? luaChip = null;
+        if (language == "lua")
+        {
+            luaChip = new LuaGameChip();
+            engine.ActivateChip("GameChip", luaChip);
+            luaChip.LuaScript.Options.ScriptLoader = new ScriptLoaderUtil(workspace);
+        }
+        else
+        {
+            var type = Compile(game, new[] { Path.Combine(dir, "code.cs") });
+            engine.ActivateChip("GameChip", (AbstractChip)Activator.CreateInstance(type)!);
+        }
+
+        LoadFiles(workspace, engine);
+        luaChip?.LoadScript(luaChip.DefaultScriptPath);
+        engine.ResetGame();
+        engine.RunGame(); // Init collects the ids of every tile that has a sprite
+
+        var tilemap = engine.TilemapChip;
+        var painted = new HashSet<(int, int)>();
+        var offsets = new Dictionary<(int, int), int>();
+        for (var row = 0; row < tilemap.Rows; row++)
+        for (var column = 0; column < tilemap.Columns; column++)
+        {
+            var tile = tilemap.GetTile(column, row);
+            offsets[(column, row)] = tile.ColorOffset;
+            if (tile.SpriteId > -1) painted.Add((column, row));
+        }
+
+        // The disk paints tiles on several rows, so ids built with the wrong row width (the old
+        // TilemapSize().x workaround) would hit the wrong tiles. All of them are above row 8, where
+        // column + row * columns maps to the same tile with or without the engine's UpdateTiles
+        // row-width bug (see UpdateTilesMapsIdsWithTheTilemapColumnCount).
+        Assert.True(painted.Count > 0, $"{language}: no tiles with sprites after Init (tilemap.png not loaded?)");
+        Assert.InRange(painted.Max(p => p.Item2), 1, 7);
+
+        engine.Update(801); // past the 800ms delay: paletteID 0 -> 1
+        engine.Draw();
+
+        var expected = engine.GameChip.PaletteOffset(1);
+        foreach (var ((column, row), before) in offsets)
+        {
+            var actual = tilemap.GetTile(column, row).ColorOffset;
+            if (painted.Contains((column, row)))
+                Assert.True(expected == actual, $"{language}: painted tile ({column},{row}) has color offset {actual}, expected {expected}");
+            else
+                Assert.True(before == actual, $"{language}: empty tile ({column},{row}) changed color offset {before} -> {actual}");
+        }
+    }
+
     private static PixelVision NewEngine() => new(new[]
     {
         typeof(ColorChip).FullName, typeof(SpriteChip).FullName, typeof(TilemapChip).FullName,
