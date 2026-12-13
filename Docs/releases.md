@@ -7,4 +7,4 @@ The inherited `v1.3.0` tag is the starting point. Keep the repository token read
 3. Check the release PR before merging. If bot-created PRs do not start CI, run **Build smoke tests** manually on the release branch. Merge only after verification.
 4. The merge creates a draft GitHub release and packages its exact commit. Check the version and all three ZIPs before publishing. For preview builds select **Set as a pre-release** in GitHub. Publish before merging another release PR.
 
-If packaging fails, leave the draft unpublished and rerun the failed jobs on the original run. Running Release Please again is not a packaging retry. Use **Release Please → Run workflow** on `master` to reconcile a missed push or retry after fixing permissions.
+If packaging fails, leave the draft unpublished and rerun the failed jobs on the original run. Running Release Please again is not a packaging retry. After fixing permissions, rerun the failed Release Please job or let the next push to `master` reconcile the release PR.
