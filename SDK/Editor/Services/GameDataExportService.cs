@@ -111,9 +111,11 @@ namespace PixelVision8.Editor
             StartExport(useSteps);
         }
 
+        // These single-file exports replace the session-long service's previous jobs (Clear, not
+        // Restart); otherwise the last export's files are written again when this one completes.
         public void ExportSong(string path, MusicChip musicChip, SoundChip soundChip, int[] patterns)
         {
-            Restart();
+            Clear();
 
             // TODO this should just use the active engine?
             //            var name = targetEngine.musicChip.activeSongData.songName;
@@ -123,14 +125,14 @@ namespace PixelVision8.Editor
 
         public void ExportSpriteBuilder(string path, PixelVision engine, Dictionary<string, byte[]> files)
         {
-            Restart();
+            Clear();
             // TODO need to create a new Sprite Builder Exporter
             AddExporter(new SpriteBuilderExporter(path, engine.ColorChip, engine.SpriteChip, files));
         }
 
         public void ExportImage(string path, int[] pixelData, PixelVision engine, int width, int height)
         {
-            Restart();
+            Clear();
 
 
             var imageExporter = new PNGWriter();

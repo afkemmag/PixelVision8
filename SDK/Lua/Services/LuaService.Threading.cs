@@ -50,7 +50,8 @@ namespace PixelVision8.Runner
                 if (runner.ServiceManager.GetService(typeof(GameDataExportService).FullName) is GameDataExportService
                     exportService)
                 {
-                    exportService.Restart();
+                    // Drop the previous export's jobs so they are not written again
+                    exportService.Clear();
 
                     bgScriptData.Clear();
 

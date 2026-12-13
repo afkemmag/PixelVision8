@@ -92,9 +92,12 @@ namespace PixelVision8.Editor
             AddMount(new KeyValuePair<WorkspacePath, IFileSystem>(osPath, new MergedFileSystem(systemPaths)));
         }
 
-        // Exports the active song in the music chip
-        public void ExportSong(string path, MusicChip musicChip, SoundChip soundChip, int id)
+        // Exports the active song in the music chip. Returns a status instead of throwing into Lua:
+        // {success, status = "started"|"failed", message, path}.
+        public Dictionary<string, object> ExportSong(string path, MusicChip musicChip, SoundChip soundChip, int id)
         {
+            var response = new Dictionary<string, object> { { "success", false }, { "status", "failed" } };
+
             var currentSong = musicChip.songs[id];
 
             var selectedPatterns = new int[currentSong.end];
@@ -103,40 +106,51 @@ namespace PixelVision8.Editor
 
             var filePath = WorkspacePath.Parse(path);
 
-            if (Exists(filePath))
+            if (!Exists(filePath))
+            {
+                response["message"] = "The folder '" + path + "' does not exist.";
+                return response;
+            }
+
+            if (!(locator.GetService(typeof(GameDataExportService).FullName) is GameDataExportService exportService))
+            {
+                response["message"] = "Couldn't find the service to export a song.";
+                return response;
+            }
+
+            // Only one export can run at a time; callers should wait on IsExporting().
+            if (exportService.IsExporting())
+            {
+                response["message"] = "An export is already in progress.";
+                return response;
+            }
+
+            try
             {
                 filePath = filePath.AppendDirectory("Wavs").AppendDirectory("Songs");
 
-                if (!Exists(filePath)) CreateDirectory(filePath);
+                if (!Exists(filePath)) this.CreateDirectoryRecursive(filePath);
 
-                try
-                {
-                    filePath = UniqueFilePath(filePath.AppendFile("song " + id + " - " + currentSong.name + ".wav"));
+                filePath = UniqueFilePath(filePath.AppendFile("song " + id + " - " + currentSong.name + ".wav"));
 
-                    Console.WriteLine("Export song to " + filePath);
+                Console.WriteLine("Export song to " + filePath);
 
+                exportService.ExportSong(filePath.Path, musicChip, soundChip, selectedPatterns);
 
-                    // TODO exporting sprites doesn't work
-                    if (locator.GetService(typeof(GameDataExportService).FullName) is GameDataExportService
-                        exportService)
-                    {
-                        exportService.ExportSong(filePath.Path, musicChip, soundChip, selectedPatterns);
-                        //
-                        exportService.StartExport();
-                    }
-                }
-                catch (Exception e)
-                {
-                    // TODO this needs to go through the error system?
-                    Console.WriteLine(e);
-                    throw;
-                }
+                exportService.StartExport();
 
-                // TODO saving song doesn't work
-                //                runner.exportService.ExportSong(filePath.Path, musicChip, soundChip);
-                //
-                //                runner.StartExport();
+                response["success"] = true;
+                response["status"] = "started";
+                response["message"] = "Export started. Check ReadExportMessage for completion.";
+                response["path"] = filePath.Path;
             }
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+                response["message"] = e.Message;
+            }
+
+            return response;
         }
 
         public void ExportPattern(WorkspacePath filePath, MusicChip musicChip, SoundChip soundChip, int id)
@@ -243,8 +257,7 @@ namespace PixelVision8.Editor
                 // Add the remaining disks
                 foreach (var disk in Disks) diskPaths.Add(DiskPhysicalRoot(disk));
 
-                // TODO this shouldn't eject the disk  that is about to be loaded since it  could force a zip file to be rewritten before it is loaded
-                // Remove the old disks
+                // Remove the old disks (unchanged disks are not rewritten, see SaveDisk)
                 EjectAll();
 
                 // Mount all the disks
@@ -290,25 +303,13 @@ namespace PixelVision8.Editor
             base.ShutdownSystem();
         }
 
-        // Make sure you can only eject a disk by forcing the path to be in the disk mounts scope
+        // Make sure you can only eject a disk by forcing the path to be in the disk mounts scope.
+        // DesktopRunner.EjectDisk then boots the next disk through AutoLoadDefaultGame. The auto-run
+        // attempt that used to be here looked up "Disksname" (the mount path with its slashes removed),
+        // so it never found a disk; doing it correctly would only eject and remount every disk again.
         public void EjectDisk(WorkspacePath filePath)
         {
             RemoveDisk(filePath);
-
-            // What happens when there are no disks
-            if (TotalDisks > 1)
-                try
-                {
-                    // Get the next disk name
-                    var diskName = Disks.First().Path.Replace("/", "");
-
-                    // Attempt to run the fist disk
-                    AutoRunGameFromDisk(diskName);
-                }
-                catch
-                {
-                    // ignored
-                }
         }
 
         // public int GenerateSprites(string path, PixelVision targetGame)
@@ -398,12 +399,40 @@ namespace PixelVision8.Editor
 
         public void SaveDisk(WorkspacePath path)
         {
-            var diskExporter = new ZipDiskExporter(path.Path, this);
-            diskExporter.CalculateSteps();
-
-            while (diskExporter.Completed == false)
+            // Only changed zip disks are written (see ZipDiskExporter). A failed save must not stop the
+            // disk from being ejected or another disk from booting, so report it instead of throwing.
+            try
             {
-                diskExporter.NextStep();
+                var diskExporter = new ZipDiskExporter(path.Path, this);
+                diskExporter.CalculateSteps();
+
+                while (diskExporter.Completed == false)
+                {
+                    diskExporter.NextStep();
+                }
+
+                if (diskExporter.Response.TryGetValue("success", out var success) && success is bool ok && !ok &&
+                    diskExporter.Response.TryGetValue("message", out var message) && message is string reason &&
+                    reason.Length > 0)
+                    ReportDiskError(reason);
+            }
+            catch (Exception e)
+            {
+                ReportDiskError("Couldn't save the disk '" + path.Path + "': " + e.Message);
+            }
+        }
+
+        private void ReportDiskError(string message)
+        {
+            Console.WriteLine(message);
+
+            try
+            {
+                UpdateLog(message, LogType.Error);
+            }
+            catch
+            {
+                // The log is best effort
             }
         }
 

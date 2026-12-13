@@ -56,12 +56,12 @@ function MusicTool:OnExportAllSongs()
         self.installingTime = 0
         self.installingDelay = .1
         self.installingCounter = 0
-        self.installingTotal = self.songIDStepper.inputField.max
+        -- The song stepper's max is the last song id, so the total is one more.
+        self.installingTotal = gameEditor:TotalSongs()
 
         self.installRoot = self.rootPath
         target.onParentClose()
 
-        print("Trigger Export")
         pixelVisionOS:RegisterUI({name = "UpdateExportLoop"}, "UpdateExport", self)
 
       end,
@@ -106,10 +106,6 @@ function MusicTool:OnInstallNextStep()
 
   self.installingModal:UpdateMessage(message, percent)
 
-  if(self.installingCounter >= self.installingTotal) then
-    self.installingDelay = .5
-  end
-
 end
 
 function MusicTool:OnInstallComplete()
@@ -117,6 +113,9 @@ function MusicTool:OnInstallComplete()
   pixelVisionOS:RemoveUI("UpdateExportLoop")
 
   pixelVisionOS:CloseModal()
+
+  -- Create a new progress modal for the next Export All
+  self.installingModal = nil
 
 end
 
@@ -159,24 +158,25 @@ function MusicTool:OnResetConfig()
 end
 
 
--- TODO this needs to be wired up
 function MusicTool:UpdateExport()
-  
-  print("Update Export")
-    self.installingTime = self.installingTime + editorUI.timeDelta
 
-    if(self.installingTime > self.installingDelay) then
-      self.installingTime = 0
+  self.installingTime = self.installingTime + editorUI.timeDelta
 
+  -- Only one export runs at a time: wait for the current song to finish rendering
+  if(self.installingTime > self.installingDelay and IsExporting() == false) then
+    self.installingTime = 0
+
+    if(self.installingCounter >= self.installingTotal) then
+
+      -- The last song has been written
+      self:OnInstallComplete()
+
+    else
 
       self:OnInstallNextStep()
 
-      if(self.installingCounter >= self.installingTotal) then
-
-        self:OnInstallComplete()
-
-      end
-
     end
+
+  end
 
 end

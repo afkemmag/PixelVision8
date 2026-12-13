@@ -159,12 +159,9 @@ namespace PixelVision8.Editor
                         // WriteSamples(float[] __originSamples, int __originPos, float[] __targetSamples, int __targetChannels) {
                         // Writes raw samples to Unity's format and return number of samples actually written
 
-                        // does play need to be called for it to be generated properly?
-                        instrument[tracknum].CacheSound(); // generate cachedWave data
+                        // render the note's samples (Synthesize needs no audio device, unlike CacheSound)
+                        instrument[tracknum].Synthesize();
                         
-                        // grab the sample data - this data is not in the same fmt as unity's internal?
-                        // sounds pitch-shifted and faster - a different bitrate?
-                        // WORKS GREAT IF WE RUN CACHESOUND() FIRST
                         notebuffer = instrument[tracknum].data; // the wave data for the current note
 
                         // this SHOULD be the solution. but outputs all 0's
@@ -199,7 +196,8 @@ namespace PixelVision8.Editor
 
         private void CreateSongByteData()
         {
-            Bytes = result.GenerateWav();
+            // Write the mixed samples; GenerateWav() would re-synthesize the channel's default sound instead.
+            Bytes = result.WriteWav();
             CurrentStep++;
         }
 
@@ -240,6 +238,13 @@ namespace PixelVision8.Editor
                         if (data[loop] - 1f > redlineMax) redlineMax = data[loop] - 1f;
 
                         data[loop] = 1f;
+                    }
+                    else if (data[loop] < -1f) // too loud on the negative side?
+                    {
+                        clipWarnings++;
+                        if (-1f - data[loop] > redlineMax) redlineMax = -1f - data[loop];
+
+                        data[loop] = -1f;
                     }
                 }
             }

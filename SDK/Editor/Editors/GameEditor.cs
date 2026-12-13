@@ -641,9 +641,10 @@ namespace PixelVision8.Editor
         /// </summary>
         /// <param name="path"></param>
         /// <param name="id"></param>
-        public void ExportSong(string path, int id)
+        /// <returns>{success, status, message, path}; success is false when the export did not start.</returns>
+        public Dictionary<string, object> ExportSong(string path, int id)
         {
-            workspace.ExportSong(path, musicChip, soundChip, id);
+            return workspace.ExportSong(path, musicChip, soundChip, id);
         }
 
         public void ExportPattern(WorkspacePath path, int id)
@@ -661,7 +662,8 @@ namespace PixelVision8.Editor
                 if (serviceManager.GetService(typeof(GameDataExportService).FullName) is GameDataExportService
                     exportService)
                 {
-                    exportService.Restart();
+                    // Drop the previous export's jobs so they are not written again
+                    exportService.Clear();
 
                     exportService.AddExporter(new BackgroundScriptRunner(scriptName,
                         serviceManager.GetService(typeof(LuaService).FullName) as LuaService, args));

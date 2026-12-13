@@ -99,6 +99,9 @@ namespace PixelVision8.Workspace
                     ReplaceFileContents(path, data.ToArray());
                 }
             }
+
+            // Loading the archive is not a change that needs saving back to the file.
+            Changed = false;
         }
 
         private void EnsureDirectory(WorkspacePath path)

@@ -150,6 +150,11 @@ function PixelVisionOS:UpdateDiskExport()
             local path = response.DiskExporter_path or self.exportDiskPath
             local message = response.DiskExporter_message
 
+            -- DiskExporter leaves its message empty when the build succeeds
+            if(message == "") then
+                message = nil
+            end
+
             if(message == nil) then
                 if(success == true and path ~= nil) then
                     message = "A new build was created in " .. path .. "."

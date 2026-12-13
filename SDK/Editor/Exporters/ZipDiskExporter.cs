@@ -28,12 +28,18 @@ using PixelVision8.Runner.Exporters;
 
 namespace PixelVision8.Editor
 {
+    /// <summary>
+    ///     Writes a mounted .pv8/.zip disk back to its file. Disks that were not changed since they were
+    ///     mounted (or last saved) are left alone. The new archive is written to a temporary file next to
+    ///     the disk and then swapped in, so a failure (read-only or locked file, full disk) never throws
+    ///     and never damages the original; the reason is reported in Response.
+    /// </summary>
     public class ZipDiskExporter : AbstractExporter
     {
         protected ZipExporter zipExporter;
         private WorkspacePath diskPath;
         private string physicalPath;
-        private string physicalBackupPath;
+        private string physicalTempPath;
         private ZipFileSystem zipFileSystem;
         private WorkspaceService workspaceService;
 
@@ -57,11 +63,16 @@ namespace PixelVision8.Editor
                     return;
                 }
 
+                // Nothing to save; rewriting would only touch the file (and fail on read-only disks)
+                if (!zipFileSystem.Changed)
+                {
+                    Response["success"] = true;
+                    return;
+                }
+
                 // Get the physical path
                 physicalPath = zipFileSystem.PhysicalRoot;
-                physicalBackupPath = zipFileSystem.PhysicalRoot + ".bak";
-
-                Steps.Add(BackupZip);
+                physicalTempPath = zipFileSystem.PhysicalRoot + ".tmp";
 
                 // Get all the files
                 var srcFiles = zipFileSystem.GetEntitiesRecursive(WorkspacePath.Root).ToArray();
@@ -86,10 +97,6 @@ namespace PixelVision8.Editor
 
                 // Save the disk
                 Steps.Add(SaveDisk);
-
-                Steps.Add(CheckForErrors);
-
-                Steps.Add(Cleanup);
             }
         }
 
@@ -104,71 +111,57 @@ namespace PixelVision8.Editor
             StepCompleted();
         }
 
-        private void CheckForErrors()
-        {
-            // Need to check for an error
-            if ((bool) Response["success"] == false)
-            {
-                // Restore the old zip
-                if (File.Exists(physicalBackupPath))
-                {
-                    // Rename the old zip back to its original name
-                    File.Move(physicalBackupPath, physicalPath);
-                }
-            }
-
-            StepCompleted();
-        }
-
-        private void BackupZip()
-        {
-            // Move the original file so we keep it safe
-            if (File.Exists(physicalPath)) File.Move(physicalPath, physicalBackupPath);
-
-            StepCompleted();
-        }
-
-        private void Cleanup()
-        {
-            // Restore the old zip
-            if (File.Exists(physicalBackupPath))
-            {
-                // Delete the failed zip
-                if (File.Exists(physicalBackupPath))
-                {
-                    File.Delete(physicalBackupPath);
-                }
-            }
-
-            StepCompleted();
-        }
-
         private void SaveDisk()
         {
             try
             {
-                if ((bool) zipExporter.Response["success"])
-                {
-                    using (var fs = new FileStream(physicalPath, FileMode.Create, FileAccess.Write))
-                    {
-                        fs.Write(zipExporter.Bytes, 0, zipExporter.Bytes.Length);
-                    }
-                }
+                if (!(zipExporter.Response["success"] is bool ok && ok) || zipExporter.Bytes == null)
+                    throw new IOException(zipExporter.Response.TryGetValue("error", out var error)
+                        ? error as string
+                        : "The disk could not be zipped.");
+
+                // A temp file left by an earlier failed save is replaced
+                DeleteTempFile();
+
+                File.WriteAllBytes(physicalTempPath, zipExporter.Bytes);
+
+                // Swap the new archive in; this fails without touching the original if it is read-only or in use
+                File.Move(physicalTempPath, physicalPath, true);
+
+                zipFileSystem.Changed = false;
+
+                Response["success"] = true;
             }
             catch (Exception e)
             {
-                // Change the success to false
                 Response["success"] = false;
-                Response["message"] = e.Message;
+                Response["message"] = "Couldn't save the disk '" + physicalPath + "': " + e.Message;
+
+                try
+                {
+                    DeleteTempFile();
+                }
+                catch
+                {
+                    // The original disk is untouched; a stray temp file is replaced on the next save
+                }
             }
 
             StepCompleted();
+        }
+
+        private void DeleteTempFile()
+        {
+            if (!File.Exists(physicalTempPath)) return;
+
+            File.SetAttributes(physicalTempPath, FileAttributes.Normal);
+            File.Delete(physicalTempPath);
         }
 
         public override void Dispose()
         {
             base.Dispose();
-            zipExporter.Dispose();
+            zipExporter?.Dispose();
         }
     }
 }
