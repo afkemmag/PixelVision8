@@ -122,7 +122,6 @@ function TilemapTool:ShiftColorOffset()
 end
 
 function TilemapTool:OnRunGame()
-    -- TODO should this ask to launch the game first?
 
     if(self.invalid == true) then
 
@@ -157,7 +156,6 @@ end
 
 function TilemapTool:OnSave()
 
-    -- TODO need to save all of the colors back to the game
 
     -- This will save the system data, the colors and color-map
     gameEditor:Save(self.rootDirectory, {SaveFlags.System, SaveFlags.Colors, SaveFlags.Tilemap})-- SaveFlags.ColorMap, SaveFlags.FlagColors})

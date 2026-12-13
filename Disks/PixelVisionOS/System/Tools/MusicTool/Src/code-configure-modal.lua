@@ -554,7 +554,6 @@ function ConfigureModal:Close()
     -- self.editorUI:UpdateInputField(self.settingFunkInputData)
 
 
-    -- TODO need a way to disable the input fields
     for i = 1, #self.invalidateUI do
       local tmpUI = self.invalidateUI[i]
       -- print("Shutdown", i, tmpUI.name, tmpUI.editing)
@@ -578,7 +577,6 @@ function ConfigureModal:Close()
   --   self.onParentClose()
   -- end
 
-  -- TODO go through data object and save values
 
 end
 
@@ -785,7 +783,6 @@ function ConfigureModal:SelectSettingsTrack(value)
   local octMin = self.configData.octMinValues[value]
   local octMax = self.configData.octMaxValues[value]
 
-  -- TODO there is a race condition where this is called before the config data has all the track info
   self.editorUI:ChangeInputField(self.settingSFXInputData, tostring(sfx), false)
 
   self.editorUI:ChangeInputField(self.settingOctMinInputData, tostring(octMin), false)

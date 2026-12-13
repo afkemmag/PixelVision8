@@ -69,7 +69,6 @@ end
 
 function DrawInputField(data)
 
-  -- TODO need to add some kind of invalidation so we are not redrawing text constantly
 
   if(data.blink == true and data.editing == true) then
 

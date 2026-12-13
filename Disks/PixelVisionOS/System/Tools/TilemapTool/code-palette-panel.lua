@@ -94,7 +94,6 @@ function TilemapTool:CreatePalettePanel()
     
     --pixelVisionOS:CanvasBrushColor(self.canvasData, value)
 
-    -- TODO this should be triggered by the mode
     --self:ShowPalette()
 end
 

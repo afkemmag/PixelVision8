@@ -7,7 +7,7 @@ FileTypeMap =
     png = "filepng",
     run = "filerun", -- TODO need to change this to run
     txt = "filetext",
-    installer = "fileinstaller", -- TODO need a custom icon
+    installer = "fileinstaller",
     info = "fileinfo",
     pv8 = "diskempty",
     pvr = "disksystem",
@@ -132,7 +132,6 @@ function WorkspaceTool:OpenWindow(path, scrollTo, selectedPath)
     -- save the current directory
     self.currentPath = path
 
-    -- TODO make sure the trash path check is valid
     self.isGameDir = pixelVisionOS:ValidateGameInDir(self.currentPath, requiredFiles) and self:TrashOpen() == false
 
     
@@ -283,7 +282,6 @@ function WorkspaceTool:UpdateWindow()
 
     if(self.windowIconButtons.isDragging == true) then
 
-        -- TODO update the selection list
         self:CurrentlySelectedFiles()
 
         -- local total = #self:CurrentlySelectedFiles()
@@ -455,11 +453,8 @@ function WorkspaceTool:RefreshWindow(updateFileList)
 
     -- print("RefreshWindow", "Runner Type", self.runnerType)
 
-    -- TODO test to see if this is a game project
 
-    -- TODO read info file
 
-    -- TODO determin code mode
 
     -- Invalidate the component so it redraws at the end of the frame
     editorUI:Invalidate(self)
@@ -516,9 +511,7 @@ function WorkspaceTool:OnWindowIconSelect(id)
 
     local selectionFlag = true
     local clearSelections = self.files[id].type == "disk"
-    -- TODO test for shift or ctrl
 
-    -- TODO need to clear all selected files
 
     local selections = self:CurrentlySelectedFiles()
     self:InvalidateSelectedFiles()
@@ -536,7 +529,6 @@ function WorkspaceTool:OnWindowIconSelect(id)
             -- Create the range between the first selected file and the one that was just selected
             local range = {Clamp(realFileID, self.totalSingleSelectFiles + 1, #self.files), Clamp(selections[1], self.totalSingleSelectFiles + 1, #self.files)}
 
-            -- TODO should we test for the total disks?
 
             if(selections[1] > self.desktopIconCount) then
 
@@ -644,7 +636,6 @@ function WorkspaceTool:OnWindowIconClick(id)
     -- Make sure desktop icons are not selected
     -- pixelVisionOS:ClearIconGroupSelections(self.desktopIconButtons)
 
-    -- -- local index = id + (lastStartID)-- TODO need to add the scrolling offset
 
     local realFileID = id > self.desktopIconCount and id + (self.lastStartID) or id
 
@@ -684,7 +675,6 @@ function WorkspaceTool:OnWindowIconClick(id)
 
         if(self.runnerType == nil) then
 
-            -- TODO You shouldn't be able to run a game if the runnerType is not set
             return
 
         end
@@ -856,7 +846,6 @@ function WorkspaceTool:DrawWindow()
 
             if(spriteName == FileTypeMap["folder"] and systemRoot == true) then
 
-                -- TODO need another check for libs and tools
 
                 if(item.name == "System" or item.name == "Libs" or item.name == "Tools") then
 
@@ -1152,7 +1141,6 @@ function WorkspaceTool:GetDirectoryContents(workspacePath)
 
     local disks = DiskPaths()
 
-    -- TODO this should loop through the maximum number of disks
     for i = 1, self.totalDisks do
 
         local noDisk = i > #disks
@@ -1182,7 +1170,6 @@ function WorkspaceTool:GetDirectoryContents(workspacePath)
 
     end
 
-    -- TODO need to set the correct icon and background
     -- Create the trash entity
     table.insert(entities, {
         name = "Trash",
@@ -1255,9 +1242,7 @@ function WorkspaceTool:GetDirectoryContents(workspacePath)
                 -- local sprites = 
                 FileTypeMap.run = "filecustomicon"
 
-                -- TODO overrite the run icon name with new sprite IDs
             else
-                -- TODO if no icon, reset to default value
                 FileTypeMap.run = "filerun"
             end
             self.totalSingleSelectFiles = self.totalSingleSelectFiles + 1

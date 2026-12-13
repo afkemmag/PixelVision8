@@ -118,7 +118,6 @@ namespace PixelVision8.Editor
             // TODO this should just use the active engine?
             //            var name = targetEngine.musicChip.activeSongData.songName;
             //            UnityEngine.Debug.Log("Export Song " + path);
-            // TODO need to add a base path to the file name so we can create folders.
             AddExporter(new SongExporter(path, musicChip, soundChip, patterns));
         }
 

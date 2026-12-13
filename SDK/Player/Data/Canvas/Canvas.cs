@@ -196,7 +196,6 @@ namespace PixelVision8.Player
             ResetValidation();
         }
 
-        // TODO should this be a color offset? If so, you would not be able to use it to clear an area
         public void Fill(int colorRef = Constants.EmptyPixel, int x = 0, int y = 0, int? width = null, int? height = null)
         {
             
@@ -243,7 +242,6 @@ namespace PixelVision8.Player
         }
 
 
-        // TODO Make sure there is a SetPixels where you can pass in coordinates 
         
         public void Draw()
         {

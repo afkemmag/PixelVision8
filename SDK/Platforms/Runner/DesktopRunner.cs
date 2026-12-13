@@ -84,7 +84,6 @@ namespace PixelVision8.Runner
     {
         public readonly Dictionary<ActionKeys, Keys> actionKeys = new Dictionary<ActionKeys, Keys>
         {
-            // TODO need to add the other action keys here so they are mapped in the bios
             {ActionKeys.BackKey, Keys.Escape},
             {ActionKeys.ScreenShotKey, Keys.D2},
             {ActionKeys.RecordKey, Keys.D3},
@@ -522,7 +521,6 @@ namespace PixelVision8.Runner
 
             CreateLoadService();
 
-            // TODO This may be a string
             Volume(MathHelper.Clamp(
                 Convert.ToInt32(bios.ReadBiosData(BiosSettings.Volume.ToString(), "40", true)),
                 0, 100));
@@ -556,7 +554,6 @@ namespace PixelVision8.Runner
 
         protected void CreateWorkspaceService()
         {
-            // TODO use partial class to add in support for workspace APIs needed by tools
             workspaceServicePlus = new WorkspaceServicePlus(
                 new KeyValuePair<WorkspacePath, IFileSystem>(
                     WorkspacePath.Root.AppendDirectory("App"),
@@ -677,10 +674,8 @@ namespace PixelVision8.Runner
             bios.ParseBiosText(systemBios);
 
 
-            // TODO If CreateWorkspace is false, set the user bios path to the system bios and return
 
 
-            // TODO need to set up the base directory
             var workspaceSystemPath = bios.ReadBiosData("workspacePath", Documents);
 
             // Create the real system path to the documents folder
@@ -693,7 +688,6 @@ namespace PixelVision8.Runner
                 WorkspacePath.Root.AppendDirectory("User"),
                 new PhysicalFileSystem(documentsPath)));
 
-            // TODO this is not loading correctly because the mount point has not been created yet
 
             var userBiosData = workspaceService.ReadTextFromFile(userBiosPath);
 
@@ -1034,11 +1028,9 @@ namespace PixelVision8.Runner
             if (exception != null) metaData["exceptionMessage"] = exception.StackTrace;
 
 
-            // TODO need to be able to pass in an error
             LoadError(metaData);
         }
 
-        // TODO need to make sure this still works correctly
         public virtual void AutoLoadDefaultGame()
         {
             // This doesn't call the base AutoLoadDefaultGame becasue it needs to check for disks
@@ -1231,7 +1223,6 @@ namespace PixelVision8.Runner
                     foreach (var entry in metaData)
                         TmpEngine.SetMetadata(entry.Key, entry.Value);
 
-            // TODO moved this out of the normal configuration order so make sure this still makes sense here
             ConfigureKeyboard();
 
             // Make sure the current state of the system is saved back to the bios
@@ -1513,7 +1504,6 @@ namespace PixelVision8.Runner
         {
             // Export the current game
 
-            // TODO exporter needs a callback when its completed
             if (mode != RunnerMode.Error) //Was causing Roslyn games to wipe save data on any error.
                 ExportService.ExportGame(path, engine, fileFlags, useSteps);
         }
@@ -1715,7 +1705,6 @@ namespace PixelVision8.Runner
             // Make sure we don't reload when booting or loading
             if (mode == RunnerMode.Booting || mode == RunnerMode.Loading || loadHistory.Count == 0) return;
 
-            //TODO this nees to also pass in the last metaData state
             // Load the last game from the history
 
             var lastGameRef = loadHistory.Last();

@@ -8,7 +8,6 @@ function PixelVisionOS:OnExportGame(srcPath, closeModalCallback)
     local infoFile = srcPath.AppendFile("info.json")
     local dataFile = srcPath.AppendFile("data.json")
 
-    -- TODO need to read game name from info file
     if(PathExists(infoFile) == false) then
         SaveText(infoFile, "{\"name\":\""..srcPath.EntityName.."\"}")
     end

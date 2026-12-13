@@ -138,7 +138,6 @@ end
 function PixelVisionOS:TextEditorClipboard(value)
 
     -- print("TextEditorClipboard", value)
-    -- TODO this should be tied to the OS scope
     if(value ~= nil) then
 
         SetClipboardText(value)

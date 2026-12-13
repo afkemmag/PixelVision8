@@ -286,7 +286,6 @@ function ChipEditorTool:OnSelectChip(value)
 
     end
 
-    -- TODO need to configure chip picker
 
     if(self.specsLocked == true and self.showWarning == true) then
 

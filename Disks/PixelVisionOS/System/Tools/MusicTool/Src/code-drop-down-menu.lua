@@ -67,7 +67,6 @@ end
 
 function MusicTool:OnSave()
 
-  -- TODO need to save music and sounds when those are broken out
   gameEditor:Save(self.rootDirectory, {SaveFlags.System, SaveFlags.Music, SaveFlags.Sounds})
 
   -- Display that the data was saved and reset self.invalidation
@@ -285,7 +284,6 @@ function MusicTool:OnCopyPattern()
 
   local notes  = ""
 
-  -- TODO need to add in temp and instruments
 
   for i = 1, self.totalTracks do
     
@@ -313,7 +311,6 @@ function MusicTool:OnPaste()
   end
 
   pixelVisionOS:BeginUndo(self)
-  -- TODO need to see what is in the clipboard
 
   local cancelBtn = 
   {

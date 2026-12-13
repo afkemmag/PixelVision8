@@ -176,7 +176,6 @@ end
 
 function OnFileActionComplete()
     -- print("File action done")
-    -- TODO perform any cleanup after moving
     local totalCleanup = #fileCleanup
     for i = 1, totalCleanup do
         local path = fileCleanup[i]

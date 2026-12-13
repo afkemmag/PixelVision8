@@ -67,7 +67,6 @@ function SettingsTool:OnCaptureKey()
 
   for i = 1, total do
 
-    -- TODO need to test to see if the keyCode is already assigned
     local key = KeyCodeMap[i]
 
     if(Key(key.keyCode)) then

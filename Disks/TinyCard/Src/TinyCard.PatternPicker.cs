@@ -45,7 +45,6 @@ namespace PixelVision8.Player
             for (int i = 0; i < _patterns.Count; i++)
             {
                 var patternPixels = _gameChip.Sprite(_patterns[i].Id);
-                // TODO loop through patterns
 
                 var pos = Utilities.CalculatePosition(i, _columns);
 

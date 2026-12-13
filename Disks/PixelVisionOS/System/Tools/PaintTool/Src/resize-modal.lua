@@ -119,13 +119,11 @@ function ResizeModal:Open()
     local offset = #self.lines * 8 + 12
     self.canvas:DrawMetaSprite("resizemodal", 32, offset, false, false)
 
-    -- TODO need to get the size of the image
     self.colInputData = editorUI:CreateInputField({x = self.rect.x + 40, y = self.rect.y + offset + 16, w = 24}, tostring(self.imageWidth), "Width of canvas in columns.", "number")
     
     self.colInputData.min = 1
     self.colInputData.max = 256 -- TODO should this be limited to 128 to help with performance?
 
-    -- TODO need to get the size of the image
     self.rowInputData = editorUI:CreateInputField({x = self.rect.x + 88 , y = self.rect.y + offset + 16, w = 24}, tostring(self.imageHeight), "Height of canvas in rows.", "number")
     
     self.rowInputData.min = 1

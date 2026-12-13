@@ -58,7 +58,6 @@ function EditorUI:CreateInputField(rect, text, toolTip, pattern, font, colorOffs
   data.keymap["return"] = function(targetData)
     --print("Submit Field Value")
 
-    -- TODO need to validate the value before saving
 
     -- Save value to text property
     data.text = self:TextEditorExport(targetData)

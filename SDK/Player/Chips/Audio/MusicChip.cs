@@ -67,7 +67,7 @@ namespace PixelVision8.Player
         protected float noteTickSOdd; // small beat
         protected float noteTickSEven; // long beat
 
-        public int preRenderBitrate = 44100; //48000; // should be 44100; FIXME TODO EXPERIMENTING W BUGFIX
+        public int preRenderBitrate = 44100;
 
 
         //        protected int sequencerLoopNum;
@@ -104,7 +104,7 @@ namespace PixelVision8.Player
         {
             get;
             set;
-        } // TODO changed this from long to int, need to make sure there aren't any other issues with this change
+        }
 
         public int totalSongs
         {
@@ -134,7 +134,6 @@ namespace PixelVision8.Player
                 for (var i = 0; i < totalTracks; i++) ActiveTrackerData.tracks[i].totalNotes = _notesPerTrack;
 
 
-                // TODO Need to go through and remove any notes past the new total?
             }
         }
 
@@ -181,7 +180,6 @@ namespace PixelVision8.Player
                 for (var i = 0; i < total; i++) trackerDataCollection[i].totalNotes = value;
             }
         }
-        // TODO need to double  check this because I'm seeing the music chip initiate before the sound chip and throwing an error
         public int totalTracks => SoundChip?.TotalChannels ?? 4;
         //        {
         //            get => _totalTracks;
@@ -224,7 +222,6 @@ namespace PixelVision8.Player
 
             songData["playing"] = Convert.ToInt32(songCurrentlyPlaying);
 
-            //TODO need to make sure this still actually works after removing Time.time reference
             if (songCurrentlyPlaying)
             {
                 if (time >= nextBeatTimestamp)
