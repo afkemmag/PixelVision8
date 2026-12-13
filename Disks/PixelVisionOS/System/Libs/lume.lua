@@ -585,16 +585,28 @@ function lume.split(str, sep)
     return lume.array(str:gmatch("([%S]+)"))
   else
     assert(sep ~= "", "empty separator")
-    local psep = patternescape(sep)
-    return lume.array((str..sep):gmatch("(.-)("..psep..")"))
+    -- No lazy '.-': it fails on long strings in MoonSharp.
+    local rtn = {}
+    local s = str .. sep
+    local pos = 1
+    while true do
+      local i, j = s:find(sep, pos, true)
+      if not i then break end
+      rtn[#rtn + 1] = s:sub(pos, i - 1)
+      pos = j + 1
+    end
+    return rtn
   end
 end
 
 
 function lume.trim(str, chars)
-  if not chars then return str:match("^[%s]*(.-)[%s]*$") end
-  chars = patternescape(chars)
-  return str:match("^[" .. chars .. "]*(.-)[" .. chars .. "]*$")
+  -- No lazy '.-': it fails on long strings in MoonSharp.
+  local notchar = "[^" .. (chars and patternescape(chars) or "%s") .. "]"
+  local first = str:find(notchar)
+  if not first then return "" end
+  local last = #str + 1 - str:reverse():find(notchar)
+  return str:sub(first, last)
 end
 
 
@@ -635,7 +647,19 @@ function lume.format(str, vars)
   local f = function(x)
     return tostring(vars[x] or vars[tonumber(x)] or "{" .. x .. "}")
   end
-  return (str:gsub("{(.-)}", f))
+  -- No lazy '.-': it fails on long strings in MoonSharp.
+  local rtn = {}
+  local pos = 1
+  while true do
+    local i = str:find("{", pos, true)
+    local j = i and str:find("}", i + 1, true)
+    if not j then break end
+    rtn[#rtn + 1] = str:sub(pos, i - 1)
+    rtn[#rtn + 1] = f(str:sub(i + 1, j - 1))
+    pos = j + 1
+  end
+  rtn[#rtn + 1] = str:sub(pos)
+  return table.concat(rtn)
 end
 
 

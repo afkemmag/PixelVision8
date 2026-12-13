@@ -91,7 +91,8 @@ function TextTool:OnPasteText()
   text = text:gsub("\r\n", "\n"):gsub("\r", "\n"):gsub("\t", " ")
 
   local firstLine = true
-  for line in string.gmatch(text .. "\n", "(.-)\n") do
+  -- No lazy '.-': it fails on long lines in MoonSharp.
+  for line in string.gmatch(text .. "\n", "([^\n]*)\n") do
     if not firstLine then
       editorUI:TextEditorInsertNewLine(data)
       -- Enter auto-indents; pasted lines already carry their own indentation.
