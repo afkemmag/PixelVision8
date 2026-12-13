@@ -62,7 +62,9 @@ function MusicTool:OnExportAllSongs()
         self.installRoot = self.rootPath
         target.onParentClose()
 
-        pixelVisionOS:RegisterUI({name = "UpdateExportLoop"}, "UpdateExport", self)
+        -- ignoreModal: the loop opens the progress modal on its first tick, and the OS stops
+        -- calling registered updates while a modal is open, which froze the export at song 1.
+        pixelVisionOS:RegisterUI({name = "UpdateExportLoop"}, "UpdateExport", self, true)
 
       end,
       key = Keys.Enter,

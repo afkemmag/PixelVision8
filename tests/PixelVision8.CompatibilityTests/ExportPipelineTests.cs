@@ -140,26 +140,36 @@ public sealed class ExportPipelineTests : IDisposable
 
     // ---- Export All Songs --------------------------------------------------------------
 
+    // Driven through the real Pixel Vision OS frame loop (RegisterUI/RemoveUI/Update and the modal
+    // lib), which stops calling registered updates while a modal is open unless they opt out.
     [Fact]
     public void ExportAllSongsExportsEverySongOneAtATimeAndCanRunAgain()
     {
         var lua = LoadTool("MusicTool", """
             MusicTool={}; Keys={Enter=13, Escape=27}
             prints=0; print=function() prints=prints+1 end
-            exported={}; exporting=0; inits=0; opens=0; closes=0
-            target={onParentClose=function() end}
-            pixelVisionOS={}
-            function pixelVisionOS:ShowMessageModal(t,m,w,b) buttons=b end
-            function pixelVisionOS:RegisterUI(data,name,owner) loop={name=data.name, fn=name, owner=owner} end
-            function pixelVisionOS:RemoveUI(name)
-                assert(loop and loop.name==name)
-                assert(exporting==0, 'the progress closed before the last song finished')
-                loop=nil
-            end
-            function pixelVisionOS:OpenModal(m) opens=opens+1 end
-            function pixelVisionOS:CloseModal() closes=closes+1 end
-            ProgressModal={Init=function(self) inits=inits+1; return {UpdateMessage=function(s,m,p) percent=p end} end}
+            exported={}; exporting=0; inits=0; opened=0; closed=0
+            -- Engine and UI-construction boundaries only.
+            function SaveTilemapCache() end
+            function RestoreTilemapCache() end
             editorUI={timeDelta=0.25}
+            function editorUI:Update() end
+            function editorUI:ClearFocus() end
+            function editorUI:Enable() end
+            function editorUI:Invalidate() end
+            local function fakeModal(m, b)
+                m.buttons=b
+                m.Open=function(s) opened=opened+1 end
+                m.Close=function(s) closed=closed+1 end
+                m.Update=function() end
+                m.Configure=function(s,t,msg,w,bb) s.buttons=bb end
+                return m
+            end
+            MessageModal={Init=function(self,t,m,w,b) return fakeModal({kind='message'}, b) end}
+            ProgressModal={Init=function(self)
+                inits=inits+1
+                return fakeModal({kind='progress', UpdateMessage=function(s,m,p) percent=p; message=m end})
+            end}
             function IsExporting() return exporting>0 end
             gameEditor={}
             function gameEditor:TotalSongs() return 3 end
@@ -172,29 +182,49 @@ public sealed class ExportPipelineTests : IDisposable
             function NewWorkspacePath(p)
                 return {Path=p, AppendDirectory=function(n) return NewWorkspacePath(p..n..'/') end}
             end
+            """, "/PixelVisionOS/Libs/pixel-vision-os-v2.lua", "/PixelVisionOS/Libs/pixel-vision-os-modal-v2.lua",
+            "code-export-song");
+
+        Run(lua, """
+            pixelVisionOS=setmetatable({editorUI=editorUI, uiComponents={}, uiTotal=0, titleBar={}}, PixelVisionOS)
+            function pixelVisionOS:UpdateTitleBar() end
+            function pixelVisionOS:UpdateMessageBar() end
+            local removeUI=PixelVisionOS.RemoveUI
+            function pixelVisionOS:RemoveUI(name)
+                if name=='UpdateExportLoop' and self.uiTotal>0 then
+                    assert(exporting==0, 'the progress closed before the last song finished')
+                end
+                removeUI(self, name)
+            end
             tool=setmetatable({rootDirectory='/Workspace/Demo/', rootPath='/Workspace/',
                 songIDStepper={inputField={max=2}}}, {__index=MusicTool})
             function run()
-                tool:OnExportAllSongs(); buttons[1].action(target)
+                tool:OnExportAllSongs()
+                local confirm=pixelVisionOS.activeModal
+                assert(confirm and confirm.kind=='message', 'no confirmation dialog')
+                -- Press Yes the way the message modal does.
+                confirm.buttons[1].action(confirm)
                 for frame=1,200 do
-                    if loop==nil then break end
-                    tool[loop.fn](loop.owner)
+                    pixelVisionOS:Update(editorUI.timeDelta)
                     if exporting>0 then exporting=exporting-1 end
+                    if pixelVisionOS.uiTotal==0 and not pixelVisionOS:IsModalActive() then break end
                 end
-                assert(loop==nil, 'the export loop never finished')
+                assert(pixelVisionOS.uiTotal==0, 'the export loop never finished; exported songs '..
+                    table.concat(exported,',')..', progress says: '..tostring(message))
+                assert(pixelVisionOS.activeModal==nil and not pixelVisionOS:IsModalActive(),
+                    'the progress window was left open')
             end
-            """, "code-export-song");
-
-        Run(lua, """
             run()
             assert(#exported==3, 'exported songs '..table.concat(exported,','))
             assert(exported[1]==0 and exported[2]==1 and exported[3]==2)
-            assert(inits==1 and opens==1 and closes==1 and percent==1)
+            assert(inits==1 and percent==1)
+            -- Confirmation + progress each opened and closed once.
+            assert(opened==2 and closed==2, 'opened '..opened..', closed '..closed)
             assert(prints==0, 'printed '..prints..' lines')
             exported={}
             run()
             assert(#exported==3)
-            assert(inits==2 and opens==2 and closes==2, 'the second Export All showed no progress window')
+            assert(inits==2 and opened==4 and closed==4, 'the second Export All showed no progress window')
             """);
     }
 
