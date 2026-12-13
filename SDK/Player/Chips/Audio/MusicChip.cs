@@ -505,7 +505,7 @@ namespace PixelVision8.Player
 
         public void UpdateSong(int id, int[] patterns, int startAt = 0, int? endAt = null)
         {
-            if (id < 0 || id > songs.Length) return;
+            if (id < 0 || id >= songs.Length) return;
 
             var songData = songs[id];
 
@@ -517,7 +517,7 @@ namespace PixelVision8.Player
 
         public void PlaySong(int id, bool loop = false, int seekTo = 0)
         {
-            if (id < 0 || id > songs.Length) return;
+            if (id < 0 || id >= songs.Length) return;
 
             PlaySong(songs[id], loop, seekTo);
 

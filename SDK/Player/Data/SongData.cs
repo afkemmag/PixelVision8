@@ -46,9 +46,9 @@ namespace PixelVision8.Player
 
                 // TODO need to change start
 
-                end = _patterns.Length - 1;
-
-                // TODO end should match up with the length of the song before it is resized or the end if it is bigger
+                // end is exclusive (AtEnd() is currentPos >= end), so a new set of patterns plays all
+                // of them. Callers with an authored end (music.json, the Music tool) set it afterwards.
+                end = _patterns.Length;
 
                 // TODO should we make a copy of the value?
             }
