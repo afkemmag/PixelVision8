@@ -328,9 +328,21 @@ function PaintTool:ClearCurrentCanvas()
 
 end
 
+-- True when the open file has this picker mode (one of self.pickerModes, each with a picker state)
+function PaintTool:HasPickerMode(value)
+
+    return value ~= nil and self.pickerPanel ~= nil and self.pickerPanel[value .. "State"] ~= nil
+
+end
+
 function PaintTool:ChangeMode(value)
 
-    -- TODO this is not protected from picking a bad mode
+    -- Only switch to modes this file has. Pasting flag data into a non-tilemap image, or sprite data into
+    -- colors.png/flags.png, left currentState nil and crashed.
+    if(self:HasPickerMode(value) == false) then
+        return
+    end
+
     self.pickerMode = value
 
     self.currentState = self.pickerPanel[self.pickerMode .. "State"]
@@ -435,8 +447,9 @@ end
 function PaintTool:RebuildBrushPreview()
 
     
-    -- TODO need to make this indexing more generic if other processes are going on like setting up the flags
-    if(self.invalidBrush == false or self.indexingSprites == true) then
+    -- Sprite indexing runs over several frames; only the sprite brush depends on its result, so other
+    -- modes can rebuild their brush while it runs
+    if(self.invalidBrush == false or (self.indexingSprites == true and self.pickerMode == SpriteMode)) then
         return
     end
 
@@ -479,7 +492,11 @@ function PaintTool:RebuildBrushPreview()
         if(self.pickerMode == SpriteMode) then
         
             -- Copy the sprite pixel data into the brush canvas
-            self.brushCanvas:SetPixels(self.uniqueSprites[self.currentState.selectedId + 1].pixelData)
+            local sprite = self.uniqueSprites ~= nil and self.uniqueSprites[self.currentState.selectedId + 1] or nil
+
+            if(sprite ~= nil) then
+                self.brushCanvas:SetPixels(sprite.pixelData)
+            end
     
         elseif(self.pickerMode == FlagMode) then
     

@@ -166,9 +166,13 @@ function PaintTool:CreateCanvasPanel()
     -- Trigger fill here since it only happens on the fist press
     if(self.tool == "fill") then
 
-      -- TODO need to defer this to the draw function
+      -- Canvas pixel reads wrap around, so a click in the empty viewport area beside or below an image
+      -- smaller than the viewport flood filled a stray region on the opposite side
+      if(self.startPos.x < 0 or self.startPos.y < 0 or self.startPos.x >= self.imageLayerCanvas.Width or self.startPos.y >= self.imageLayerCanvas.Height) then
+        return
+      end
 
-      -- TODO this should only fill the visible screen so need to copy to tmp canvas fill, then copy back
+      -- The flood fill runs over the whole contiguous region; StoreUndoSnapshot saves the whole image for it
       -- Update the fill color
       SetCanvasPattern(self.imageLayerCanvas, {self.fillColor}, 1, 1)
 
@@ -509,22 +513,7 @@ function PaintTool:DrawCanvasPanel()
       -- Check to see if the state has been set to canceled
       if(self.selectionState == "canceled") then
       
-        if(self.selectedPixelData ~= nil) then
-          
-          -- Check to see if the selection is ignoring transparency
-          if(self.selectionUsesMaskColor == true) then
-      
-            srcCanvas:Fill(-1, self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height) -- Canvas:Clear() takes no rect and wiped the whole layer
-      
-          end
-          
-          -- Draw pixel data to the image
-          srcCanvas:MergePixels(self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height, self.selectedPixelData.Pixels)
-        
-          -- Clear the pixel data
-          self.selectedPixelData = nil
-        
-        end
+        self:MergeFloatingSelection()
       
         -- Clear the selection state
         self.selectionState = "none"
@@ -577,17 +566,27 @@ function PaintTool:DrawCanvasPanel()
             self.tmpLayerCanvas:Clear()--self.maskColor, self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height)
           end
           
-          -- TODO this should be selecting only the data we want to display
-          local tmpX = self.viewportRect.X + self.selectRect.X + 1
-          local tmpY = self.viewportRect.Y + self.selectRect.Y + 1
-          local tmpW = math.min(self.viewportRect.Width, self.selectedPixelData.Width)
-          local tmpH = math.min(self.viewportRect.Height, self.selectedPixelData.Height)
+          -- Draw only the part of the floating selection that is inside the scrolled, scaled viewport.
+          -- The outer 1px ring is left for the marquee. v1.0.18 drew at viewport + selection with no
+          -- scale or scroll, so the pixels drifted from their marquee and spilled over the UI.
+          local view = self.scaledViewport
+          local left = math.max(self.selectRect.X + 1, view.X)
+          local top = math.max(self.selectRect.Y + 1, view.Y)
+          local right = math.min(self.selectRect.X + self.selectRect.Width - 1, view.X + view.Width)
+          local bottom = math.min(self.selectRect.Y + self.selectRect.Height - 1, view.Y + view.Height)
 
-          local selectionMask = NewRect( 1, 1, tmpW - 2, tmpH -2  )
+          if(right > left and bottom > top) then
 
-          -- Canvas:DrawPixels(x, y, drawMode, scale, colorOffset, maskId, viewport): v1.0.18 passed the viewport
-          -- rect as maskId, which MoonSharp cannot convert to int. Mask 0 skips transparent selection pixels.
-          self.selectedPixelData:DrawPixels(tmpX, tmpY, DrawMode.Sprite, self.scale, self.colorOffset, 0, selectionMask)
+            local tmpX = self.viewportRect.X + math.floor((left - view.X) * self.scale)
+            local tmpY = self.viewportRect.Y + math.floor((top - view.Y) * self.scale)
+
+            local selectionMask = NewRect( left - self.selectRect.X, top - self.selectRect.Y, right - left, bottom - top )
+
+            -- Canvas:DrawPixels(x, y, drawMode, scale, colorOffset, maskId, viewport): v1.0.18 passed the viewport
+            -- rect as maskId, which MoonSharp cannot convert to int. Mask 0 skips transparent selection pixels.
+            self.selectedPixelData:DrawPixels(tmpX, tmpY, DrawMode.Sprite, self.scale, self.colorOffset, 0, selectionMask)
+
+          end
           -- self.tmpLayerCanvas:MergePixels(self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height, self.selectedPixelData.Pixels)
 
         end
@@ -914,6 +913,29 @@ function PaintTool:ChangeCanvasTool(toolName, cursorID)
   self.defaultCursorID = self.currentCursorID
 
   self:InvalidateBrushPreview()
+
+end
+
+-- Writes the floating selection's pixels back into the image (or flag) layer and drops them
+function PaintTool:MergeFloatingSelection()
+
+  if(self.selectRect == nil or self.selectedPixelData == nil) then
+    return
+  end
+
+  local srcCanvas = self.pickerMode == FlagMode and self.flagLayerCanvas or self.imageLayerCanvas
+
+  -- Check to see if the selection is ignoring transparency
+  if(self.selectionUsesMaskColor == true) then
+    srcCanvas:Fill(-1, self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height) -- Canvas:Clear() takes no rect and wiped the whole layer
+  end
+
+  -- Draw pixel data to the image
+  srcCanvas:MergePixels(self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height, self.selectedPixelData.Pixels)
+
+  -- Clear the pixel data
+  self.selectedPixelData = nil
+  self.selectionUsesMaskColor = false
 
 end
 
