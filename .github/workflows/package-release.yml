@@ -1,6 +1,10 @@
 name: Package desktop release
 
 on:
+  pull_request:
+    paths:
+      - .github/workflows/package-release.yml
+      - Build/package-release.py
   workflow_call:
     inputs:
       tag:
@@ -21,8 +25,8 @@ permissions:
   contents: read
 
 env:
-  TAG: ${{ inputs.tag }}
-  RELEASE_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || inputs.sha }}
+  TAG: ${{ github.event_name == 'pull_request' && 'v1.4.0' || inputs.tag }}
+  RELEASE_SHA: ${{ github.event_name != 'push' && github.sha || inputs.sha }}
 
 jobs:
   package:
