@@ -1,0 +1,57 @@
+# Changelog
+
+## [1.4.0](https://github.com/afkemmag/PixelVision8/compare/v1.3.0...v1.4.0) (2026-12-13)
+
+
+### Features
+
+* **runner:** opt-in restricted mode for untrusted game disks (phase 1, in-process hardening) ([#36](https://github.com/afkemmag/PixelVision8/issues/36)) ([2da1914](https://github.com/afkemmag/PixelVision8/commit/2da191445dd284e2add20ce995c3237b65af80d9))
+
+
+### Bug Fixes
+
+* **build:** restore the four-runner solution and build tasks ([10cdb6d](https://github.com/afkemmag/PixelVision8/commit/10cdb6d514737ce8c4ea92c59bdf998f61635652))
+* **debugger:** answer requests once and release sessions on disconnect ([aee75f5](https://github.com/afkemmag/PixelVision8/commit/aee75f54e8a27d5652f22e742238f15abb08406d))
+* **desktop:** apply full key maps, Right Ctrl, bios Back key; surface load errors ([#40](https://github.com/afkemmag/PixelVision8/issues/40)) ([a53d584](https://github.com/afkemmag/PixelVision8/commit/a53d5844e7f8a68b42f1355e68a7d53e08abc987))
+* **disks:** port C# examples and TinyCard to the current engine ([f0c3f92](https://github.com/afkemmag/PixelVision8/commit/f0c3f92da2b2b703fafce1a25504675e80a7b8b8))
+* **disks:** port the Lua example games to master's API ([f0869c8](https://github.com/afkemmag/PixelVision8/commit/f0869c8740044fc2238839db68be3c0bb982b723))
+* **disks:** translate TinyCard canvas transparency masks ([66cf72d](https://github.com/afkemmag/PixelVision8/commit/66cf72dbae0a45a961ccd05e724d24a18a0ea970))
+* **disks:** UpdateTiles examples no longer depend on the UpdateTiles row-width bug ([36d602f](https://github.com/afkemmag/PixelVision8/commit/36d602f62b8a2c180c8758225ba5d904eff9800a))
+* **disks:** UpdateTiles examples use documented tile indexes, not the engine's pixel-width bug ([f04665e](https://github.com/afkemmag/PixelVision8/commit/f04665e2632fc6a0c86281cf8877ba39fe0c96f8))
+* **export:** distinguish started exports from persisted files ([d9415a5](https://github.com/afkemmag/PixelVision8/commit/d9415a5761df31eae678e51d37e9cb4610cfcbb3))
+* **music:** play the last pattern of a song; ignore PlaySong past the last song ([#38](https://github.com/afkemmag/PixelVision8/issues/38)) ([c90e9fb](https://github.com/afkemmag/PixelVision8/commit/c90e9fb73cd6915f25a1f07554e6d51cadcaaae5))
+* **os-paint:** adapt PaintTool to the current Canvas and loader APIs ([c166ee9](https://github.com/afkemmag/PixelVision8/commit/c166ee90fadf79792765c4b37cbfa615f196bc80))
+* **os-paint:** draw PaintTool canvas colors with the current engine's pixel values ([ca0de5a](https://github.com/afkemmag/PixelVision8/commit/ca0de5ae59d1ea895e8c61eed83a9477a673e952))
+* **os-paint:** PaintTool crashes and editing bugs, plus review fixes ([#42](https://github.com/afkemmag/PixelVision8/issues/42)) ([9d93da9](https://github.com/afkemmag/PixelVision8/commit/9d93da911c22c4a81b4c5f3ec800eb6f5df62dd9))
+* **os-paint:** preserve palettes and selection data on the current engine ([039fd1f](https://github.com/afkemmag/PixelVision8/commit/039fd1fcb8fc62bad2cc4b4bbfd32ed3249a5580))
+* **os:** call SFXTool's own methods from the New menu item ([2d1bc73](https://github.com/afkemmag/PixelVision8/commit/2d1bc738cd84a22ce26089a85766ccf6101014aa))
+* **os:** clear only the progress region in ProgressModal (Libs) ([d7c24d6](https://github.com/afkemmag/PixelVision8/commit/d7c24d6c2b8ea7c808b5c203feedc7778c043c8c))
+* **os:** Code tool paste fails with 'pattern too complex' on long lines; remove lazy patterns from lume ([#45](https://github.com/afkemmag/PixelVision8/issues/45)) ([ffb8d52](https://github.com/afkemmag/PixelVision8/commit/ffb8d526bf0b4e3a55ff800d06c6b780b6e5a4bc))
+* **os:** describe the Build Complete Yes button correctly ([d559305](https://github.com/afkemmag/PixelVision8/commit/d55930523f51f0378a0955e93234b9983af52354))
+* **os:** draw an empty progress bar at 0% in the OS progress modals ([6294093](https://github.com/afkemmag/PixelVision8/commit/62940937a2596cf81225750e0aa2fb6c0a5aa652))
+* **os:** draw an empty progress bar at 0% in the OS progress modals ([6c237eb](https://github.com/afkemmag/PixelVision8/commit/6c237ebe0d3b05917ef8e3c7ea3233586de14818))
+* **os:** draw OS canvas colors with the current engine's pixel values ([a81bfda](https://github.com/afkemmag/PixelVision8/commit/a81bfda40969733643c6ff004a7b5271e1e3fdc4))
+* **os:** drop stale LoadScript calls and debug print from the v1.0.18 OS ([5de2e39](https://github.com/afkemmag/PixelVision8/commit/5de2e3984ee023c87a598cff16939ce8eee6069d))
+* **os:** fill progress-modal message areas instead of clearing the canvas ([1f61c95](https://github.com/afkemmag/PixelVision8/commit/1f61c9548e9d52ad18be6afc4dbfcaae286e9ec4))
+* **os:** filter pasted text in input fields and stop number field crash ([#39](https://github.com/afkemmag/PixelVision8/issues/39)) ([1b3708d](https://github.com/afkemmag/PixelVision8/commit/1b3708de42368c274f0590681247e9c664f740eb))
+* **os:** fix MusicTool run-game, session state and generator reset ([6ebe158](https://github.com/afkemmag/PixelVision8/commit/6ebe1580f5ca212c9abdab0645947bb2b48ed1dc))
+* **os:** include nested project assets in game exports ([3f9026f](https://github.com/afkemmag/PixelVision8/commit/3f9026fad387686ca7652f9d978ba0087b44f7ed))
+* **os:** keep Info's unsaved-changes prompt after a build; no folder prompt on failed builds ([28cc84c](https://github.com/afkemmag/PixelVision8/commit/28cc84ca865aae0174c0ef86d60c163c01016e85))
+* **os:** make InfoTool save, reset and runner selection work ([0435d79](https://github.com/afkemmag/PixelVision8/commit/0435d79f1a72f90a07bc229d8a13bfccd083e697))
+* **os:** make SettingsTool reset and bios writes match the runner ([1bb18e1](https://github.com/afkemmag/PixelVision8/commit/1bb18e1d0331ff5b727cec87fdb24573ce53180f))
+* **os:** open the new build folder from the Build Complete dialog ([ddbec89](https://github.com/afkemmag/PixelVision8/commit/ddbec89be5d6440bd00acd0ac377311cafde10dc))
+* **os:** port CodeTool clipboard with real Lua behavior tests ([e31aa72](https://github.com/afkemmag/PixelVision8/commit/e31aa72332af89f07444d3f1e4cfff67abb50128))
+* **os:** port InfoTool's installer modal off removed canvas APIs ([c51ee2a](https://github.com/afkemmag/PixelVision8/commit/c51ee2adbc256d8e76294e07ce1b258050f4a834))
+* **os:** port the v1.0.0 TilemapTool with private Lua adapters ([1ffc4ce](https://github.com/afkemmag/PixelVision8/commit/1ffc4cebe55a73cb9d58db85beed1c96c90f6e0b))
+* **os:** read the current engine's export result when building a disk (Libs) ([63a5a40](https://github.com/afkemmag/PixelVision8/commit/63a5a400a27868d74cff96656e16ab3cbd83f350))
+* **os:** resolve SFX/Music/Settings tool script loads ([26755c9](https://github.com/afkemmag/PixelVision8/commit/26755c9044eccfb9223fff545dabfbd4bb9b9669))
+* **os:** stop ChipTool input editing with the existing EditTextEditor helper ([6f20b1f](https://github.com/afkemmag/PixelVision8/commit/6f20b1fdf9116ebf1a1724097eb3a778771d456d))
+* **runners:** show game errors on screen in the Lua, C# and Roslyn runners ([#41](https://github.com/afkemmag/PixelVision8/issues/41)) ([4ba7d6e](https://github.com/afkemmag/PixelVision8/commit/4ba7d6ea06a01c12f8f704c3a766ab3faa5d198d))
+* **sdk:** remove dynamic from shared pixel utilities for IL2CPP ([da69a7a](https://github.com/afkemmag/PixelVision8/commit/da69a7a095aa4d7f09a1547d284d11fc1c128bab))
+* **sdk:** replace dynamic in MergePixels and IsEmpty with static typing ([bcf218f](https://github.com/afkemmag/PixelVision8/commit/bcf218f1f6226981199d3bbe8489f1b80b034e4d))
+* **template:** generate and package a buildable game project ([7402866](https://github.com/afkemmag/PixelVision8/commit/7402866d6f87dbea836818e23e0c052e88aa5b4f))
+* **test:** use VSTest-compatible xUnit package across SDKs ([572d6b9](https://github.com/afkemmag/PixelVision8/commit/572d6b911004018761563952ff66870f9a34fcc2))
+* **workspace:** bound archive imports and surface invalid disks ([dbccd34](https://github.com/afkemmag/PixelVision8/commit/dbccd34023021b1f5f7261d36f087dabad5fe7e7))
+* **workspace:** correct memory file stream positioning ([52a13cd](https://github.com/afkemmag/PixelVision8/commit/52a13cd88d0d6c09cf08c8b3338da2faf59b5e36))
+* **workspace:** enforce physical mount boundaries ([ef84a32](https://github.com/afkemmag/PixelVision8/commit/ef84a3233e515a83273b293b58d6acb484bf3127))
+* **workspace:** preserve Unicode and stage physical text saves ([6ef7d6e](https://github.com/afkemmag/PixelVision8/commit/6ef7d6eb5e3e92b36ee9c9d10823668660ba397f))
