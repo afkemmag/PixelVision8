@@ -70,8 +70,8 @@ namespace PixelVision8.Player
                 {
                     {Buttons.Up, Keys.I},
                     {Buttons.Down, Keys.K},
-                    {Buttons.Right, Keys.J},
-                    {Buttons.Left, Keys.L},
+                    {Buttons.Right, Keys.L},
+                    {Buttons.Left, Keys.J},
                     {Buttons.Select, Keys.OemSemicolon},
                     {Buttons.Start, Keys.OemComma},
                     {Buttons.A, Keys.Enter},

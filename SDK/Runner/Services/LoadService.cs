@@ -197,8 +197,21 @@ namespace PixelVision8.Runner
             _loader.AddParser(parser);
         }
 
+        private Exception _loadError;
+
+        /// <summary>
+        ///     Returns and clears the exception that stopped the last background load, or null. The worker
+        ///     finishes on another thread, so the runner polls this from its main-thread Update.
+        /// </summary>
+        public Exception TakeLoadError()
+        {
+            return Interlocked.Exchange(ref _loadError, null);
+        }
+
         public void StartLoading()
         {
+            Interlocked.Exchange(ref _loadError, null);
+
             loadingWorker = new BackgroundWorker
             {
                 // TODO need a way to of locking this.
@@ -226,12 +239,9 @@ namespace PixelVision8.Runner
 
         protected void WorkerLoaderCompleted(object sender, RunWorkerCompletedEventArgs e)
         {
-            // TODO need a way to tell if this failed
-
-            if (e.Error != null)
-            {
-                //                DisplayError(RunnerGame.ErrorCode.Exception, new Dictionary<string, string>(){{"@{error}","There was a error while loading. See the log for more information."}}, e.Error);
-            }
+            // The loader stops at the failing step, so Percent never reaches 100 and the LoadTool would wait
+            // forever. Keep the error for the runner to show on the main thread.
+            if (e.Error != null) Interlocked.Exchange(ref _loadError, e.Error);
         }
 
         protected AbstractParser LoadMetaData(string[] files)
