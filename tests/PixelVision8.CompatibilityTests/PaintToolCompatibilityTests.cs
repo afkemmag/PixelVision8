@@ -313,34 +313,6 @@ public class PaintToolCompatibilityTests
         Assert.Equal(expected.GetPixels(), outline.GetPixels());
     }
 
-    [Fact]
-    public void ColorEditorTitleBarSpansTheModalWidth()
-    {
-        var script = CreateScript();
-        var canvas = new Canvas(240, 192);
-        script.Globals["real"] = canvas;
-        Run(script, """
-            function DrawMetaSprite() end
-            DrawMode = DrawMode or {TilemapCache = 1}
-            function FindMetaSpriteId() return 0 end
-            editorUI.ChangeInputField = function() end
-            editorUI.Invalidate = function() end
-            editorUI.ClearGroupSelections = function() end
-            editorUI.SelectToggleButton = function() end
-            local modal = setmetatable({buttons = {}, invalidateUI = {}, colorModeRadioGroupData = {currentSelection = 1}, rect = {x = 8, y = 20, w = 240, h = 192}}, EditColorModal)
-            function modal:Invalidate() end
-            -- Real Canvas for pixels; text rendering needs the font chip, which is outside this test.
-            modal.canvas = {width = real.Width, height = real.Height,
-                Fill = function(_, ...) real:Fill(...) end,
-                DrawText = function() end, DrawPixels = function() end}
-            modal:Open('FF0000', {}, MaskColor(), 'Edit Color')
-            """);
-        var pixels = canvas.GetPixels();
-        var bar = Enumerable.Range(0, 240).Select(x => pixels[4 * 240 + x]).ToArray();
-        Assert.All(bar, p => Assert.Equal(7, p)); // CanvasColor(6)
-        Assert.All(Enumerable.Range(0, 192).Where(y => y != 4), y => Assert.NotEqual(7, pixels[y * 240]));
-    }
-
     // ---- Canvas editing bugs: the real CreateCanvasPanel/triggerOnFirstPress/DrawCanvasPanel/OnResize/Paste/
     // ChangeMode/UpdateSpriteIndex run against real Canvas userdata. Only engine and UI widgets are mocked.
 

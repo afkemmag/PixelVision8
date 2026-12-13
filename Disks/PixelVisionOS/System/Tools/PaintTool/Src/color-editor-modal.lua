@@ -306,8 +306,10 @@ function EditColorModal:Open( ... )
 
     self.colorCache = colorCache
     
-    -- Fill(color, x, y, width, height): the title bar spans the modal's width and is 1 pixel tall
-    self.canvas:Fill(CanvasColor(6), 0, 4, self.canvas.width, 1)
+    -- The modal is reused for every color, so clear the previous title before drawing the new one.
+    -- Fill(color, x, y, width, height) repaints the black title strip inside the border (rows 1-8),
+    -- matching the chrome drawn in Configure and by the other OS modals.
+    self.canvas:Fill(CanvasColor(0), 1, 1, self.canvas.width - 2, 8)
     
     local tmpX = (self.canvas.width - (#self.title * 4)) * .5
 
