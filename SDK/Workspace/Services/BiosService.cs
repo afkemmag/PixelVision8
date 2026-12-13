@@ -50,8 +50,8 @@ namespace PixelVision8.Runner
             }
             catch
             {
-                //                Console.WriteLine("Bios Error:\n"+e.Message);
-                // TODO ignore the bios file if it can't be read
+                // An unreadable bios file is ignored here, so the defaults are used. DesktopRunner.SaveBiosChanges
+                // backs up an unreadable user-bios.json and warns before replacing it.
             }
         }
 

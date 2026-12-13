@@ -359,74 +359,22 @@ namespace PixelVision8.Runner
                 TmpEngine.SetMetadata(keyMap.Key, keyValue.ToString());
             }
             
-            // TODO This was disabled so remapping the controllers will not work
-
-
-            var controller1 = TmpEngine.ControllerChip.GetController(0);
-
-            controller1.KeyboardMap[Buttons.Up] = (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1UpKey.ToString()));
-            controller1.KeyboardMap[Buttons.Right] = (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1RightKey.ToString()));
-            controller1.KeyboardMap[Buttons.Down] = (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1DownKey.ToString()));
-            controller1.KeyboardMap[Buttons.Left] = (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1LeftKey.ToString()));
-
-            
-            var player1KeyboardMap = new Dictionary<Buttons, Keys>
+            // Apply the bios key map (defaults plus Settings tool remaps) to every button of both players.
+            // Metadata keys follow the InputMap names, e.g. "Player1AKey" or "Player2LeftKey".
+            for (var player = 0; player < 2; player++)
             {
-                {Buttons.Up, (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1UpKey.ToString()))},
-                
-                
+                var controller = TmpEngine.ControllerChip.GetController(player);
+                if (controller == null) continue;
+
+                foreach (var button in (Buttons[]) Enum.GetValues(typeof(Buttons)))
                 {
-                    Buttons.Left,
-                    (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1LeftKey.ToString()))
-                },
-                {
-                    Buttons.Right,
-                    (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1RightKey.ToString()))
-                },
-                {
-                    Buttons.Down,
-                    (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1DownKey.ToString()))
-                },
-                {
-                    Buttons.Select,
-                    (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1SelectKey.ToString()))
-                },
-                {
-                    Buttons.Start,
-                    (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1StartKey.ToString()))
-                },
-                {Buttons.A, (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1AKey.ToString()))},
-                {Buttons.B, (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player1BKey.ToString()))}
-            };
-            
-            var player2KeyboardMap = new Dictionary<Buttons, Keys>
-            {
-                {Buttons.Up, (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player2UpKey.ToString()))},
-                {
-                    Buttons.Left,
-                    (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player2LeftKey.ToString()))
-                },
-                {
-                    Buttons.Right,
-                    (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player2RightKey.ToString()))
-                },
-                {
-                    Buttons.Down,
-                    (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player2DownKey.ToString()))
-                },
-                {
-                    Buttons.Select,
-                    (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player2SelectKey.ToString()))
-                },
-                {
-                    Buttons.Start,
-                    (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player2StartKey.ToString()))
-                },
-                {Buttons.A, (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player2AKey.ToString()))},
-                {Buttons.B, (Keys) Enum.Parse(typeof(Keys), TmpEngine.GetMetadata(InputMap.Player2BKey.ToString()))}
-            };
-            
-            // TmpEngine.ControllerChip.RegisterKeyInput(player1KeyboardMap, player2KeyboardMap);
+                    var name = "Player" + (player + 1) + button + "Key";
+
+                    // Keep the chip's built-in key if the bios value is missing or not a key code.
+                    if (Enum.TryParse(TmpEngine.GetMetadata(name), out Keys key))
+                        controller.KeyboardMap[button] = key;
+                }
+            }
         }
 
         public override void ActivateEngine(PixelVision engine)
@@ -761,6 +709,9 @@ namespace PixelVision8.Runner
             // {
             if (ActiveEngine == null || shutdown) return;
 
+            // A background load (LoadTool preload) failed on the worker thread: show the error screen now.
+            if (ReportBackgroundLoadError()) return;
+
             // TODO make sure this order is correct or maybe it can be cleaned up
             if (screenShotActive)
             {
@@ -776,7 +727,7 @@ namespace PixelVision8.Runner
             }
 
             if (keyboardInputChip.GetKeyDown(Keys.LeftControl) ||
-                keyboardInputChip.GetKeyDown(Keys.LeftControl))
+                keyboardInputChip.GetKeyDown(Keys.RightControl))
             {
                 if (keyboardInputChip.GetKeyUp(actionKeys[ActionKeys.ScreenShotKey]))
                 {
@@ -799,7 +750,7 @@ namespace PixelVision8.Runner
                         ResetGame();
                 }
             }
-            else if (keyboardInputChip.GetKeyUp(Keys.Escape) && BackKeyEnabled)
+            else if (keyboardInputChip.GetKeyUp(actionKeys[ActionKeys.BackKey]) && BackKeyEnabled)
             {
                 Back();
             }
@@ -997,6 +948,29 @@ namespace PixelVision8.Runner
         protected virtual void LoadDefaultGame()
         {
             Load(bios.ReadBiosData("BootTool", "/PixelVisionOS/Tools/BootTool/"), RunnerMode.Booting);
+        }
+
+        /// <summary>
+        ///     Shows the error screen for a failed background load. LoadService's worker can't call DisplayError
+        ///     itself because it runs off the main thread, so Update polls it here.
+        /// </summary>
+        protected bool ReportBackgroundLoadError()
+        {
+            var error = loadService?.TakeLoadError();
+
+            if (error == null) return false;
+
+            DisplayError(ErrorCode.Exception,
+                new Dictionary<string, string>
+                {
+                    {
+                        "@{error}",
+                        "There was an error while loading. " +
+                        (error is ScriptRuntimeException scriptError ? scriptError.DecoratedMessage : error.Message)
+                    }
+                }, error);
+
+            return true;
         }
 
         public virtual void DisplayError(ErrorCode code, Dictionary<string, string> tokens = null,
@@ -1824,8 +1798,37 @@ namespace PixelVision8.Runner
                 // Load the raw data for ther user's bio
                 var json = workspaceService.ReadTextFromFile(userBiosPath);
 
-                // If the json file isn't empty, deserialize it
-                if (json != "") userData = Json.Deserialize(json) as Dictionary<string, object>;
+                // A blank file counts as empty. Anything else must be a JSON object; a hand-edited or
+                // truncated file used to make every load (and the error screen) throw here.
+                if (!string.IsNullOrWhiteSpace(json))
+                {
+                    Dictionary<string, object> parsed = null;
+
+                    try
+                    {
+                        parsed = Json.Deserialize(json) as Dictionary<string, object>;
+                    }
+                    catch
+                    {
+                        // Treated as unreadable below.
+                    }
+
+                    if (parsed != null)
+                    {
+                        userData = parsed;
+                    }
+                    else
+                    {
+                        // Keep the user's file before it is replaced with the current settings.
+                        var backupPath = workspaceService.UniqueFilePath(
+                            userBiosPath.ParentPath.AppendFile("user-bios-invalid.json"));
+                        workspaceService.SaveTextToFile(backupPath, json, true);
+
+                        DisplayWarning("Could not read " + userBiosPath.EntityName +
+                                       " (it is not a valid JSON object), so it was ignored. The original was saved as " +
+                                       backupPath.EntityName + ".");
+                    }
+                }
 
                 // Loop through each of the items in the uerBiosChanges dictionary
                 foreach (var pair in bios.userBiosChanges)

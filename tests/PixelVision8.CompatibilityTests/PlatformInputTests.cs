@@ -56,11 +56,12 @@ public class PlatformInputTests
 
         Assert.Equal(new[] { "Up=Up", "Down=Down", "Right=Right", "Left=Left", "Select=A", "Start=S", "A=X", "B=C" },
             chip.GetController(0).KeyboardMap.Select(p => $"{p.Key}={p.Value}"));
-        // Player 2's built-in map has Right=J and Left=L (DesktopRunner.defaultKeys lists the opposite but only
-        // re-applies player 1 directions). Pinned as-is so an upgrade does not silently change it.
+        // Player 2 uses I/J/K/L as up/left/down/right, matching DesktopRunner.defaultKeys and the Settings tool.
+        // The chip used to have Right=J and Left=L (swapped), and the Desktop runner did not apply the bios map
+        // to player 2, so player 2's left/right were reversed in games.
         Assert.Equal(new[]
             {
-                "Up=I", "Down=K", "Right=J", "Left=L", "Select=OemSemicolon", "Start=OemComma", "A=Enter",
+                "Up=I", "Down=K", "Right=L", "Left=J", "Select=OemSemicolon", "Start=OemComma", "A=Enter",
                 "B=RightShift"
             },
             chip.GetController(1).KeyboardMap.Select(p => $"{p.Key}={p.Value}"));
