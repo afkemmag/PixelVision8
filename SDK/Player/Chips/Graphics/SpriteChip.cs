@@ -43,7 +43,8 @@ namespace PixelVision8.Player
         private int _pages;
 
         private ImageData _spriteMemory = new ImageData(128, 128);
-        private static readonly StringBuilder tmpSB = new StringBuilder();
+        // Per instance: engines can load on different threads.
+        private readonly StringBuilder tmpSB = new StringBuilder();
 
         /// <summary>
         ///     Internal <see cref="_cache" /> for faster lookup
