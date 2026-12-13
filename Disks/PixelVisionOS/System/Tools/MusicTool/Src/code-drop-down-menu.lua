@@ -37,7 +37,7 @@ function MusicTool:CreateDropDownMenu()
       {divider = true},
       -- {name = "Export Pattern", action = ExportLoop, enabled = true, toolTip = "Export the current pattern."}, -- Reset all the values
       {name = "Export Song", action = function() self:OnExportSong(self.currentSongID, true) end, key = Keys.E, enabled = true, toolTip = "Export the current song."},
-      {name = "Export All Songs", action = function() self:OnExportAllSongs() end, enabled = false, toolTip = "Export the current song."},
+      {name = "Export All Songs", action = function() self:OnExportAllSongs() end, enabled = true, toolTip = "Export every song."},
       {divider = true},
       {name = "Quit", key = Keys.Q, action = function() self:OnQuit() end, toolTip = "Quit the current game."}, -- Quit the current game
     }

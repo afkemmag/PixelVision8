@@ -20,6 +20,7 @@
 
 using PixelVision8.Runner;
 using PixelVision8.Workspace;
+using System;
 using System.Collections.Generic;
 using PixelVision8.Runner.Exporters;
 
@@ -48,10 +49,8 @@ namespace PixelVision8.Editor
         {
             if ((bool) Response["success"])
             {
-                // TODO need to add lib files to zip (but they are going to have different source and destination paths)
-
-                // Copy the file to the right location
-                var fileSize = (long) Response["fileSize"];
+                // ZipExporter reports the size in whole KB as a boxed int
+                var fileSize = Convert.ToInt64(Response["fileSize"]);
 
                 if (fileSize > maxFileSize)
                 {
@@ -63,6 +62,10 @@ namespace PixelVision8.Editor
                     Response["success"] = false;
 
                     Bytes = null;
+                }
+                else
+                {
+                    Response["path"] = fileName;
                 }
             }
 

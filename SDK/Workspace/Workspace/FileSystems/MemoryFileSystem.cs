@@ -41,6 +41,12 @@ namespace PixelVision8.Workspace
             _directories.Add(WorkspacePath.Root, new HashSet<WorkspacePath>());
         }
 
+        /// <summary>
+        ///     True after a file or directory was created, opened for writing or deleted. Used to skip
+        ///     re-saving disks that did not change.
+        /// </summary>
+        public bool Changed { get; set; }
+
         public ICollection<WorkspacePath> GetEntities(WorkspacePath path)
         {
             if (!path.IsDirectory) throw new ArgumentException("The specified path is no directory.", "path");
@@ -67,6 +73,7 @@ namespace PixelVision8.Workspace
             if (!_directories.ContainsKey(path.ParentPath)) throw new DirectoryNotFoundException();
 
             _directories[path.ParentPath].Add(path);
+            Changed = true;
             return _files[path] = new MemoryFile(bytes);
         }
 
@@ -75,6 +82,8 @@ namespace PixelVision8.Workspace
             if (!path.IsFile) throw new ArgumentException("The specified path is no file.", "path");
 
             if (!_files.TryGetValue(path, out var file)) throw new FileNotFoundException();
+
+            if (access != FileAccess.Read) Changed = true;
 
             return new MemoryFileStream(file);
         }
@@ -90,6 +99,7 @@ namespace PixelVision8.Workspace
 
             subentities.Add(path);
             _directories[path] = new HashSet<WorkspacePath>();
+            Changed = true;
         }
 
         public void Delete(WorkspacePath path)
@@ -106,6 +116,7 @@ namespace PixelVision8.Workspace
 
             var parent = _directories[path.ParentPath];
             parent.Remove(path);
+            Changed = true;
         }
 
         public void Dispose()

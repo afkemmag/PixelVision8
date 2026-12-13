@@ -126,7 +126,10 @@ namespace PixelVision8.Runner
                     return response;
                 }
 
-                var zipExporter = new ZipExporter(dest.Path, fileLoader, files, maxFileSize);
+                // The 4th argument is the game's size limit in KB, not ZipExporter's compressionLevel
+                // (which turned every limit >= 2 into an uncompressed build). DiskExporter compresses
+                // with the default level and fails the build when the result is over the limit.
+                var zipExporter = new DiskExporter(dest.Path, fileLoader, files, maxFileSize);
                 exportService.Clear();
 
                 exportService.AddExporter(zipExporter);
@@ -165,7 +168,6 @@ namespace PixelVision8.Runner
             if(name.EndsWith(".pv8") == false)
                 name = name + ".pv8";
 
-            // TODO need to do a size check
             return OnZip(name, files, dest, maxFileSize);
 
         }

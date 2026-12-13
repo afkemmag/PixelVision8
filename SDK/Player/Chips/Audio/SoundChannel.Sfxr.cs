@@ -283,13 +283,31 @@ namespace PixelVision8.Player
         /// <returns>Wave data (in .wav format) as a byte array</returns>
         public virtual byte[] GenerateWav()
         {
+            Synthesize();
+
+            return WriteWav();
+        }
+
+        /// <summary>
+        ///     Synthesizes the current parameters into <see cref="data" /> without creating a playable sound,
+        ///     so it works without an audio device.
+        /// </summary>
+        public void Synthesize()
+        {
             Stop();
 
             Reset(true);
 
             Resize(Convert.ToInt32(_envelopeFullLength));
             SynthWave(data, 0, _envelopeFullLength);
+        }
 
+        /// <summary>
+        ///     Writes the samples already in <see cref="data" /> (44.1 kHz) as an 8-bit 22050 Hz mono .wav
+        ///     without synthesizing anything. Samples outside -1..1 are clipped.
+        /// </summary>
+        public byte[] WriteWav()
+        {
             var __sampleRate = 22050u;
             var __bitDepth = 8u;
 
@@ -356,7 +374,7 @@ namespace PixelVision8.Player
 
                 if (sampleCount == 2)
                 {
-                    bufferSample /= sampleCount;
+                    bufferSample = Math.Clamp(bufferSample / sampleCount, -1f, 1f);
                     sampleCount = 0;
 
                     writeBytes(wav, ref bytePos, new[] {(byte) (Math.Round(bufferSample * 127f) + 128)},
