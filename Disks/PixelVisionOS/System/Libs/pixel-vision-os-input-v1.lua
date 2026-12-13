@@ -28,7 +28,46 @@ function PixelVisionOS:CreateInputField(rect, text, toolTip, pattern, font, colo
 
     self:AddInputActions(data)
 
+    -- Input fields only accept some characters (e.g. digits in number fields), so filter pasted text too
+    data.keymap["ctrl-v"] = function(targetData)
+        self:InputFieldPasteText(targetData)
+    end
+
     return data
+
+end
+
+-- Paste into a single line input field, applying the same filter as typed characters
+function PixelVisionOS:InputFieldPasteText(data)
+
+    local text = self:TextEditorClipboard()
+
+    if(text == nil or text == "") then
+        return
+    end
+
+    -- Input fields hold one line, so only use the first line of the clipboard
+    text = text:match("^[^\r\n]*"):gsub("\t", " ")
+
+    -- Remove characters the field's pattern does not allow and apply the field's forced case
+    if(data.pattern ~= nil) then
+        text = editorUI:ValidateInputFieldText(nil, text, data.pattern, data.forceCase)
+    elseif(data.forceCase ~= nil) then
+        text = string[data.forceCase](text)
+    end
+
+    -- Do not paste more characters than the field can show
+    local sxs, sys, sxe = editorUI:TextEditorGetOrderedSelect(data)
+    local selected = (sxs and sys == data.cy) and (sxe - sxs + 1) or 0
+    local room = data.tiles.w - (#data.buffer[data.cy] - selected)
+    text = text:sub(1, math.max(room, 0))
+
+    -- Nothing valid to paste, so leave the field and its selection unchanged
+    if(text == "") then
+        return
+    end
+
+    self:TextEditorPasteText(data, text)
 
 end
 
@@ -109,10 +148,11 @@ function PixelVisionOS:TextEditorCutText(data)
 end
 
     -- Paste the text from the clipboard
-function PixelVisionOS:TextEditorPasteText(data)
+-- An optional text argument is pasted instead of the clipboard
+function PixelVisionOS:TextEditorPasteText(data, text)
     editorUI:TextEditorBeginUndoable(data)
     if data.sxs then editorUI:TextEditorDeleteSelection(data) end
-    local text = self:TextEditorClipboard()
+    text = text or self:TextEditorClipboard()
 
     if(text == nil or text == "") then
         return

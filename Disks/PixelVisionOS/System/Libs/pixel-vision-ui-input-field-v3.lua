@@ -61,7 +61,7 @@ function EditorUI:CreateInputField(rect, text, toolTip, pattern, font, colorOffs
   data.keymap["return"] = function(targetData)
     --print("Submit Field Value")
 
-    -- TODO need to validate the value before saving
+    -- Typed and pasted text are filtered by the field's pattern; ChangeInputField validates the value
 
     -- Save value to text property
     data.text = self:TextEditorExport(targetData)
@@ -205,25 +205,27 @@ function EditorUI:ChangeInputField(data, text, trigger)
       -- Convert text to a number
       local value = tonumber(text)
 
-      -- TODO need to add logic for handling negative numbers
-      -- update the text var with the new value
-      if(value < 0) then
-        -- negative numbers are not valid so just replace with -
-        text = string.lpad(tostring(""), data.tiles.w, "-")
-      else
-
-        -- make sure that the value is above the minimum allowed value
-        if(data.min ~= nil) then
-          if(value < data.min) then value = data.min end
-        end
-
-        -- make sure that the value us below the maximum allowed value
-        if(data.max ~= nil) then
-          if(value > data.max) then value = data.max end
-        end
-
-        text = string.lpad(tostring(value), data.tiles.w, "0")
+      -- Text that is not a number (e.g. pasted letters or "---") falls back to the minimum or zero
+      if(value == nil) then
+        value = data.min or 0
       end
+
+      -- Negative numbers are not valid unless the field's minimum allows them
+      if(data.min == nil and value < 0) then
+        value = 0
+      end
+
+      -- make sure that the value is above the minimum allowed value
+      if(data.min ~= nil) then
+        if(value < data.min) then value = data.min end
+      end
+
+      -- make sure that the value us below the maximum allowed value
+      if(data.max ~= nil) then
+        if(value > data.max) then value = data.max end
+      end
+
+      text = string.lpad(tostring(value), data.tiles.w, "0")
 
     end
 
