@@ -74,7 +74,7 @@ namespace PixelVision8.Player
                 for (var i = 0; i < sprites.Length; i++)
                 {
                     var sprite = sprites[i];
-                    AddSprite(sprite.Id, sprite.X, sprite.Y, sprite.FlipH, sprite.FlipH, sprite.ColorOffset);
+                    AddSprite(sprite.Id, sprite.X, sprite.Y, sprite.FlipH, sprite.FlipV, sprite.ColorOffset);
                 }
         }
 
