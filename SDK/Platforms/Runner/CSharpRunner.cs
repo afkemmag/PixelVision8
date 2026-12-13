@@ -18,6 +18,7 @@
 // Shawn Rakowski - @shwany
 //
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -26,7 +27,7 @@ using PixelVision8.Player;
 namespace PixelVision8.Runner
 {
 
-    public class CSharpRunner : GameRunner
+    public class CSharpRunner : SingleGameRunner
     {
 
         // Store the path to the game's files
@@ -75,6 +76,18 @@ namespace PixelVision8.Runner
         /// </summary>
         private void LoadDefaultGame()
         {
+            try
+            {
+                LoadGameFiles();
+            }
+            catch (Exception e)
+            {
+                ShowError(e);
+            }
+        }
+
+        private void LoadGameFiles()
+        {
 
             // Create a list of valid files we want to load from the game directory
             var fileExtensions = new[]
@@ -114,6 +127,10 @@ namespace PixelVision8.Runner
 
             // Load the default class based on it's full package path
             TmpEngine.GetChip(gameClass);
+
+            // GetChip only logs a class it can't find or create, which used to crash later with a null game chip.
+            if (TmpEngine.GameChip == null)
+                throw new GameLoadException("Could not create the game class '" + gameClass + "'.");
 
             var fileHelper = new FileLoadHelper();
             var imageParser = new PNGParser(Graphics.GraphicsDevice);

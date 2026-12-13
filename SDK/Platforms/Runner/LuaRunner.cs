@@ -31,12 +31,21 @@ using PixelVision8.Player;
 
 namespace PixelVision8.Runner
 {
-    public class LuaRunner : GameRunner
+    public class LuaRunner : SingleGameRunner
     {
-        private KeyboardInputChip _controllerChip;
-       
         public LuaRunner(string rootPath) : base(rootPath)
         {
+        }
+
+        protected override string ErrorHint => "Fix the file and press Ctrl+R to reload.";
+
+        // Lua syntax and runtime errors carry the file, line and column in DecoratedMessage.
+        protected override string DescribeError(Exception error)
+        {
+            if (error is InterpreterException luaError)
+                return luaError.DecoratedMessage ?? luaError.Message;
+
+            return base.DescribeError(error);
         }
 
         /// <summary>
@@ -62,6 +71,18 @@ namespace PixelVision8.Runner
         ///     This mthod manually loads the game file's binary data then configures the engine and processes the files.
         /// </summary>
         private void LoadDefaultGame()
+        {
+            try
+            {
+                LoadGameFiles();
+            }
+            catch (Exception e)
+            {
+                ShowError(e);
+            }
+        }
+
+        private void LoadGameFiles()
         {
             // Create a list of valid files we want to load from the game directory
             var fileExtensions = new[]
@@ -116,22 +137,20 @@ namespace PixelVision8.Runner
             {
                 // Find the default script to start
                 var tempQualifier = (LuaGameChip) TmpEngine.GameChip;
+                tempQualifier.LuaScript.Options.ScriptLoader = new ScriptLoader(RootPath);
                 tempQualifier.LoadScript(tempQualifier.DefaultScriptPath);
             }
             
             RunGame();
-
-            _controllerChip = ActiveEngine.KeyboardInputChip;
         }
 
         protected override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
-            
-            if (_controllerChip.GetKeyDown(Keys.LeftControl) ||
-                _controllerChip.GetKeyDown(Keys.LeftControl))
-                if (_controllerChip.GetKeyUp(Keys.R) || _controllerChip.GetKeyUp(Keys.D4))
-                    ResetGame();
+
+            // Read the keyboard of whatever is running, so reload also works from the error screen.
+            if (ReloadRequested(ActiveEngine?.KeyboardInputChip))
+                ResetGame();
         }
 
         private void ResetGame()
@@ -189,6 +208,18 @@ namespace PixelVision8.Runner
 
         }
 
+        /// <summary>
+        ///     Path.Combine(RootPath, "/file.lua") drops the root path, so a leading slash is read relative to the
+        ///     game folder. Paths already inside the game folder are kept: ResolveModuleName returns full paths, and
+        ///     MoonSharp passes them through ResolveFileName again (on macOS and Linux they start with '/').
+        /// </summary>
+        private string KeepInGameFolder(string path)
+        {
+            if (path.StartsWith(RootPath, StringComparison.Ordinal)) return path;
+
+            return path.TrimStart('/', '\\');
+        }
+
         public string ResolveFileName(string filename, Table globalContext)
         {
             // Add extension
@@ -197,12 +228,7 @@ namespace PixelVision8.Runner
                 filename = filename + ".lua";
             }
 
-            if (filename.StartsWith("/"))
-            {
-                // TODO need to make sure this is an relative path
-            }
-
-            return filename;
+            return KeepInGameFolder(filename);
         }
 
         public string ResolveModuleName(string modname, Table globalContext)
@@ -213,10 +239,7 @@ namespace PixelVision8.Runner
                 modname = modname + ".lua";
             }
             
-            if (modname.StartsWith("/"))
-            {
-                // TODO need to make sure this is an relative path
-            }
+            modname = KeepInGameFolder(modname);
             
             var filePath = Path.Combine(RootPath, modname);
             if (File.Exists(filePath))

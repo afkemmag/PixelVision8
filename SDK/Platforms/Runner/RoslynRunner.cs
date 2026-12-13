@@ -35,11 +35,9 @@ using Microsoft.Xna.Framework.Input;
 namespace PixelVision8.Runner
 {
 
-    public class RoslynRunner : GameRunner
+    public class RoslynRunner : SingleGameRunner
     {
         
-        private KeyboardInputChip _controllerChip;
-
         // Store the path to the game's files
         // private readonly string gamePath;
         // private readonly string gameClass;
@@ -53,6 +51,8 @@ namespace PixelVision8.Runner
             // this.gamePath = gamePath;
             // this.gameClass = gameClass;
         }
+
+        protected override string ErrorHint => "Fix the file and press Ctrl+R to reload.";
         
         /// <summary>
         ///     This is called when the runner first starts up.
@@ -85,6 +85,18 @@ namespace PixelVision8.Runner
         ///     This mthod manually loads the game file's binary data then configures the engine and processes the files.
         /// </summary>
         private void LoadDefaultGame()
+        {
+            try
+            {
+                LoadGameFiles();
+            }
+            catch (Exception e)
+            {
+                ShowError(e);
+            }
+        }
+
+        private void LoadGameFiles()
         {
 
             // Create a list of valid files we want to load from the game directory
@@ -139,19 +151,15 @@ namespace PixelVision8.Runner
             loader.LoadAll();
 
             RunGame();
-            
-            _controllerChip = ActiveEngine.KeyboardInputChip;
-
         }
         
         protected override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
-            
-            if (_controllerChip.GetKeyDown(Keys.LeftControl) ||
-                _controllerChip.GetKeyDown(Keys.LeftControl))
-                if (_controllerChip.GetKeyUp(Keys.R) || _controllerChip.GetKeyUp(Keys.D4))
-                    ResetGame();
+
+            // Read the keyboard of whatever is running, so reload also works from the error screen.
+            if (ReloadRequested(ActiveEngine?.KeyboardInputChip))
+                ResetGame();
         }
 
         private void ResetGame()
@@ -172,8 +180,9 @@ namespace PixelVision8.Runner
                 if (File.Exists(path))
                 {
                     var data = File.ReadAllText(path);
-                    syntaxTrees[i] = CSharpSyntaxTree.ParseText(data);
                     var st = SourceText.From(text: data, encoding: Encoding.UTF8);
+                    // Give the tree the same path as its embedded text so errors can name the file.
+                    syntaxTrees[i] = CSharpSyntaxTree.ParseText(st, path: files[i]);
                     embeddedTexts[i] = EmbeddedText.FromSource(files[i], st);
                 }
                 
@@ -194,7 +203,7 @@ namespace PixelVision8.Runner
                 MetadataReference.CreateFromFile(Assembly.Load("System.Private.CoreLib").Location),
                 MetadataReference.CreateFromFile(Assembly.Load("System.Console").Location),
                 MetadataReference.CreateFromFile(Assembly.Load("Microsoft.CSharp").Location),
-                MetadataReference.CreateFromFile(Assembly.Load("Roslyn Runner").Location),
+                MetadataReference.CreateFromFile(typeof(GameChip).Assembly.Location), // the runner assembly with the PV8 API
                 MetadataReference.CreateFromFile(Assembly.Load("netstandard").Location), //Required due to a .NET Standard 2.0 dependency somewhere.
                 MetadataReference.CreateFromFile(Assembly.Load("System.Collections").Location), //required for Linq
                 MetadataReference.CreateFromFile(Assembly.Load("System.Linq").Location),
@@ -221,23 +230,7 @@ namespace PixelVision8.Runner
             }
             else
             {
-                var errors = compileResults.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
-                var errorData = errors[0].Location.GetLineSpan();
-                var lineNumber = errorData.StartLinePosition.Line + 1;
-                var charNumber = errorData.StartLinePosition.Character + 1;
-                
-                Console.WriteLine("Error compiling");
-                // DisplayError(ErrorCode.Exception,
-                //     new Dictionary<string, string>
-                //     {
-                //         {
-                //             "@{error}",
-                //             errors.Count > 0
-                //                 ? "Line " + lineNumber + " Pos " + charNumber + ": " + errors[0].GetMessage()
-                //                 : "There was an unknown error trying to compile a C# file."
-                //         }
-                //     });
-                return;
+                throw new GameLoadException(DescribeCompileErrors(compileResults.Diagnostics));
             }
 
             //Get the DLL into active memory so we can use it. Runtime errors will give the wrong line number if we're in Release mode, so don't include the pdbStream for that.
@@ -259,12 +252,33 @@ namespace PixelVision8.Runner
 
             Console.WriteLine("roslynGameChipType " + roslynGameChipType);
 
-            if (roslynGameChipType != null)
-            {
-                TmpEngine.ActivateChip("GameChip",
-                    (AbstractChip) Activator.CreateInstance(
-                        roslynGameChipType)); //Inserts the DLL's GameChip descendent into the engine.
-            }
+            if (roslynGameChipType == null)
+                throw new GameLoadException("No class in the game's .cs files extends GameChip.");
+
+            TmpEngine.ActivateChip("GameChip",
+                (AbstractChip) Activator.CreateInstance(
+                    roslynGameChipType)); //Inserts the DLL's GameChip descendent into the engine.
+        }
+
+        /// <summary>
+        ///     Names the file, line and column of the first compiler error, plus how many more there are.
+        /// </summary>
+        public static string DescribeCompileErrors(IEnumerable<Diagnostic> diagnostics)
+        {
+            var errors = diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+
+            if (errors.Count == 0)
+                return "There was an unknown error trying to compile a C# file.";
+
+            var span = errors[0].Location.GetLineSpan();
+            var file = string.IsNullOrEmpty(span.Path) ? "" : Path.GetFileName(span.Path) + ": ";
+            var message = file + "Line " + (span.StartLinePosition.Line + 1) + " Pos " +
+                          (span.StartLinePosition.Character + 1) + ": " + errors[0].GetMessage();
+
+            if (errors.Count > 1)
+                message += " (" + (errors.Count - 1) + " more " + (errors.Count == 2 ? "error" : "errors") + ")";
+
+            return message;
         }
 
     }

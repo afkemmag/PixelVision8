@@ -16,7 +16,7 @@ namespace PixelVision8.Runner
 
             var root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Content");
 
-            // TODO there is a bug where this will not go to the boot error
+            // Load and game errors are shown on the runner's built-in error screen (SingleGameRunner)
             using (var game = new RoslynRunner(root))
             {
                 game.Run();
