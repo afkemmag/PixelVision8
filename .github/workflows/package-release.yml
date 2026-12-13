@@ -1,0 +1,91 @@
+name: Package desktop release
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/package-release.yml
+      - Build/package-release.py
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+      sha:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version to test without uploading
+        required: true
+        default: v1.4.0
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event_name == 'pull_request' && 'v1.4.0' || inputs.tag }}
+  RELEASE_SHA: ${{ github.event_name != 'push' && github.sha || inputs.sha }}
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      artifact: desktop-${{ inputs.sha }}-${{ github.run_attempt }}
+    steps:
+      - name: Require an exact commit
+        run: '[[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+      - name: Stamp desktop version
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          python3 Build/package-release.py stamp "$TAG"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: npm ci --no-fund
+      - run: npx --no-install gulp package
+      - run: python3 Build/package-release.py verify "$TAG"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.event_name == 'push'
+        with:
+          name: desktop-${{ inputs.sha }}-${{ github.run_attempt }}
+          path: Releases/Final/assets/pixel-vision-8-*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  attach:
+    needs: package
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.package.outputs.artifact }}
+          path: assets
+      - name: Attach all packages to the matching draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          files=(assets/pixel-vision-8-"$TAG"-{macos,win,linux}.zip)
+          for file in "${files[@]}"; do test -s "$file"; done
+          gh release view "$TAG" --json tagName,isDraft,targetCommitish |
+            jq -e '.isDraft and .tagName == env.TAG and .targetCommitish == env.RELEASE_SHA'
+          gh release upload "$TAG" "${files[@]}"
