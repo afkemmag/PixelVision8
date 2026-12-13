@@ -131,12 +131,16 @@ function PaintTool:OnResize()
   local title = "Resize"
   local message = "Do you want to resize the current canvas? This process can not be undone."
   local width = 160
+
+  -- The modal closes through the same callback for Yes and No, so remember which button was pressed
+  local resizeConfirmed = false
+
   local buttons =
     {
       {
         name = "modalyesbutton",
         action = function(target)
-
+          resizeConfirmed = true
           target.onParentClose()
         end,
         key = Keys.Y,
@@ -168,14 +172,15 @@ function PaintTool:OnResize()
 
   self:CancelCanvasSelection()
 
-  pixelVisionOS:ResetUndoHistory(self)
-
-  pixelVisionOS:UpdateHistoryButtons(self)
-
   -- Open the modal
   pixelVisionOS:OpenModal(self.resizeModal, function()
   
     pixelVisionOS:RegisterUI({name = "OnUpdateToolbar"}, "UpdateToolbar", self, true)
+
+    -- No keeps the canvas as it is, even if the size fields were edited
+    if(resizeConfirmed ~= true) then
+      return
+    end
     
     local newWidth = tonumber(self.resizeModal.colInputData.text) * 8
     local newHeight = tonumber(self.resizeModal.rowInputData.text) * 8
@@ -183,6 +188,11 @@ function PaintTool:OnResize()
     if(self.imageLayerCanvas.Width == newWidth and self.imageLayerCanvas.Height == newHeight) then
       return
     end
+
+    -- Undo snapshots can't restore a different canvas size, so only clear the history after a real resize
+    pixelVisionOS:ResetUndoHistory(self)
+
+    pixelVisionOS:UpdateHistoryButtons(self)
 
     self.imageLayerCanvas:Resize(newWidth, newHeight, true)
     
@@ -515,6 +525,15 @@ function PaintTool:Paste()
     return
   end
 
+  -- The clipboard names the picker mode it was copied from. Refuse modes this file doesn't have, e.g. flag
+  -- data in a non-tilemap image or sprite data in colors.png/flags.png, instead of crashing in ChangeMode.
+  local mode = type:sub(0, - 10)
+
+  if(self:HasPickerMode(mode) == false) then
+    pixelVisionOS:DisplayMessage("Can't paste " .. mode .. " data into this file.")
+    return
+  end
+
   -- Split the position from the pixel data
   split = string.split(split[2], ":")
 
@@ -526,7 +545,7 @@ function PaintTool:Paste()
   end
 
   -- Create a new selection from position values
-  self.selectRect = NewRect(tonumber(pos[1]), tonumber(pos[2]), tonumber(pos[3]), tonumber(pos[4]))
+  local pasteRect = NewRect(tonumber(pos[1]), tonumber(pos[2]), tonumber(pos[3]), tonumber(pos[4]))
 
   -- Get the pixels from the string
   -- local tmpPixels = string.split(split[2], ",")
@@ -547,13 +566,19 @@ function PaintTool:Paste()
   -- print("Pixels", total, self.selectRect.Width * self.selectRect.Height, split[2])
   
   -- Make sure the total equals the selection rect's dimensions
-  if(total == self.selectRect.Width * self.selectRect.Height) then
+  if(total == pasteRect.Width * pasteRect.Height) then
     
-    if(self.selectedPixelData ~= nil) then
+    if(self.selectRect ~= nil and self.selectedPixelData ~= nil) then
 
-      self:CancelCanvasSelection()
+      -- Put the floating selection back into the image first. Cancelling it only took effect on the next
+      -- draw, after the paste had replaced selectedPixelData, so the cut pixels were lost.
+      self:MergeFloatingSelection()
+
+      self:InvalidateUndo()
 
     end
+
+    self.selectRect = pasteRect
 
     -- v1.0.18 indexed the pixel string and assigned into the table copy returned by Canvas.Pixels,
     -- so pasted selections were always empty; build the canvas from the parsed pixels instead
@@ -568,7 +593,7 @@ function PaintTool:Paste()
     -- self:ClampSelectionToBounds()
     
     -- Change the mode based on the
-    self:ChangeMode(type:sub(0, - 10))
+    self:ChangeMode(mode)
 
     -- self.selecti/onState = "none"
     
@@ -676,11 +701,18 @@ function PaintTool:StoreUndoSnapshot()
   local width = srcCanvas.Width
   local height = srcCanvas.Height
 
-  -- Calculate save area to sample from accounting for off screen changes
-  local tmpX = math.max(0, self.scaledViewport.X - self.scaledViewport.Width)
-  local tmpY = math.max(0, self.scaledViewport.Y - self.scaledViewport.Height)
-  local tmpW = math.min(width, self.scaledViewport.Width * 3)
-  local tmpH = math.min(height, self.scaledViewport.Height * 3)
+  -- Calculate save area to sample from accounting for off screen changes. The area must stay inside the
+  -- image: GetPixels does no bounds checking, so a tall or zoomed image scrolled near its bottom/right edge
+  -- threw "Source array was not long enough" on the first click.
+  local tmpX = Clamp(self.scaledViewport.X - self.scaledViewport.Width, 0, width - 1)
+  local tmpY = Clamp(self.scaledViewport.Y - self.scaledViewport.Height, 0, height - 1)
+  local tmpW = math.min(width - tmpX, self.scaledViewport.Width * 3)
+  local tmpH = math.min(height - tmpY, self.scaledViewport.Height * 3)
+
+  -- A flood fill can change any pixel in the image, not just the area around the viewport
+  if(self.tool == "fill") then
+    tmpX, tmpY, tmpW, tmpH = 0, 0, width, height
+  end
 
   -- Get the pixels from the canvas
   local pixels = srcCanvas:GetPixels(tmpX, tmpY, tmpW, tmpH)

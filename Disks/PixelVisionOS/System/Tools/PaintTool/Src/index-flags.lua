@@ -95,8 +95,6 @@ function PaintTool:IndexFlags()
 
         self.flagImage = nil
 
-        print("Set flag pixels")
-    
     end
 
 end

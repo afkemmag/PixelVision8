@@ -138,7 +138,6 @@ function PaintTool:LoadImage(defaultColors)
 
   end
 
-  print("Default colors", dump(imageColors))
   self:ImportColors(imageColors)
 
   local flagPath = targetPath.ChangeExtension(".flags.png")

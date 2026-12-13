@@ -25,6 +25,9 @@
           Link="Fixtures/PixelVisionOS/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Disks/PixelVisionOS/System/Tools/TilemapTool/*.png;../../Disks/PixelVisionOS/System/Tools/TilemapTool/*.json"
           Link="Fixtures/PixelVisionOS/Tools/TilemapTool/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- info.json of every OS tool for PixelVisionOS:FindEditors; tools whose *.json are copied elsewhere are excluded. -->
+    <None Include="../../Disks/PixelVisionOS/System/Tools/**/info.json" Exclude="../../Disks/PixelVisionOS/System/Tools/TilemapTool/info.json;../../Disks/PixelVisionOS/System/Tools/InfoTool/info.json;../../Disks/PixelVisionOS/System/Tools/MusicTool/info.json;../../Disks/PixelVisionOS/System/Tools/SFXTool/info.json;../../Disks/PixelVisionOS/System/Tools/PaintTool/info.json"
+          Link="Fixtures/PixelVisionOS/Tools/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Sprites, meta sprites and specs of the tools whose progress modals are drawn in ProgressModalDrawingTests. -->
     <None Include="../../Disks/PixelVisionOS/System/Tools/InfoTool/*.png;../../Disks/PixelVisionOS/System/Tools/InfoTool/*.json"
           Link="Fixtures/PixelVisionOS/Tools/InfoTool/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -32,6 +35,9 @@
           Link="Fixtures/PixelVisionOS/Tools/MusicTool/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Disks/PixelVisionOS/System/Tools/SFXTool/*.png;../../Disks/PixelVisionOS/System/Tools/SFXTool/*.json"
           Link="Fixtures/PixelVisionOS/Tools/SFXTool/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- PaintTool's color editor modal is drawn in ColorEditorModalDrawingTests. -->
+    <None Include="../../Disks/PixelVisionOS/System/Tools/PaintTool/*.png;../../Disks/PixelVisionOS/System/Tools/PaintTool/*.json"
+          Link="Fixtures/PixelVisionOS/Tools/PaintTool/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Content/PixelVisionOS/Tools/**/*.lua"
           Link="Fixtures/PixelVisionOS/Tools/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

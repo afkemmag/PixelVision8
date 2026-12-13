@@ -253,8 +253,6 @@ function PaintTool:OpenOptionMenu(value)
     -- Save option buttons
     local optionButtonLabels = self:GetToolButton(self.toolOptions[value], self.toolButtons[value].spriteName)
 
-    print("test", #optionButtonLabels)
-
     local pos = NewPoint( self.toolbarPos.X + (16 * (value-1)), self.toolbarPos.Y - 16)
 
     self.optionButtons = {}

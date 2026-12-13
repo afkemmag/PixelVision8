@@ -20,7 +20,11 @@ function PaintTool:IndexSprites()
     self.spriteColumns = math.ceil(self.imageLayerCanvas.Width / 8)
     self.spriteRows = math.ceil(self.imageLayerCanvas.Height / 8)
 
-    self.currentState.pickerTotal = self.spriteColumns * self.spriteRows
+    -- Indexing runs over several frames and the user can switch modes meanwhile, so keep writing to the
+    -- sprite state instead of whatever self.currentState is on a later frame
+    self.spriteIndexState = self.pickerPanel[SpriteMode .. "State"]
+
+    self.spriteIndexState.pickerTotal = self.spriteColumns * self.spriteRows
 
     self.currentPage = 0
 
@@ -79,16 +83,21 @@ function PaintTool:UpdateSpriteIndex()
         -- Increase the number of sprites
         self.spriteCounter = self.spriteCounter + 1
 
-        -- Recalculate pages base on the total number of sprites
-        self.totalPages = (math.ceil(#self.uniqueSprites / 16 / 2)) - 1 -- Account for zero based pages by subtracting 1
+        -- Only update the picker when it is showing sprites; the user may have switched modes meanwhile
+        if(self.pickerMode == SpriteMode) then
 
-        self:SetPickerLabel("Sprites")
+            -- Recalculate pages base on the total number of sprites
+            self.totalPages = (math.ceil(#self.uniqueSprites / 16 / 2)) - 1 -- Account for zero based pages by subtracting 1
 
-        -- Reset current page
-        self:GoToPickerPage(self.currentPage)
+            self:SetPickerLabel("Sprites")
+
+            -- Reset current page
+            self:GoToPickerPage(self.currentPage)
+
+        end
 
         -- Test to see if we read all the sprites in this batch
-        if(self.spriteCounter >= self.currentState.pickerTotal) then
+        if(self.spriteCounter >= self.spriteIndexState.pickerTotal) then
 
             -- Stop the update loop
             pixelVisionOS:RemoveUI("OnUpdateSpriteIndex")
@@ -97,14 +106,21 @@ function PaintTool:UpdateSpriteIndex()
             pixelVisionOS:DisplayMessage("Indexing Done")
     
             -- Update the final sprite total
-            self.currentState.pickerTotal = #self.uniqueSprites
+            self.spriteIndexState.pickerTotal = #self.uniqueSprites
 
             -- Reset the validation
             self:ResetSpriteInvalidation()
 
-            self:RebuildBrushPreview()
-            
             self.indexingSprites = false
+
+            -- A swatch picked while the picker still counted every tile may be past the unique sprites
+            if(self.pickerMode == SpriteMode) then
+                self:OnPickerSelection(self.spriteIndexState.selectedId)
+            else
+                self.spriteIndexState.selectedId = Clamp(self.spriteIndexState.selectedId, 0, math.max(0, #self.uniqueSprites - 1))
+            end
+
+            self:RebuildBrushPreview()
 
             -- Exit the loop
             return
@@ -116,7 +132,7 @@ function PaintTool:UpdateSpriteIndex()
     end
 
     -- Display the current sprite indexing progress
-    pixelVisionOS:DisplayMessage("Indexing Sprites " .. (self.spriteCounter) .. "/" .. self.currentState.pickerTotal)
+    pixelVisionOS:DisplayMessage("Indexing Sprites " .. (self.spriteCounter) .. "/" .. self.spriteIndexState.pickerTotal)
 
 end
 
