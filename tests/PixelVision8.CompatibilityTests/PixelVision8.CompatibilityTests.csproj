@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Runners/Desktop/PixelVision8.DesktopRunner.csproj" />
+    <!-- The Lua, C# and Roslyn runners are only built as apps; compile their runner classes here (RunnerErrorScreenTests). -->
+    <Compile Include="../../SDK/Platforms/Runner/LuaRunner.cs;../../SDK/Platforms/Runner/CSharpRunner.cs;../../SDK/Platforms/Runner/RoslynRunner.cs;../../SDK/Runner/Parsers/PNGParser.cs" Link="Runners/%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="xunit.v3.mtp-off" Version="4.0.4" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
