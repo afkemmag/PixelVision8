@@ -131,7 +131,6 @@ function EditColorModal:Configure(tmpColorId, editingColorId)
     self.greySpaceRect = { x = self.rect.x + 16, y = self.rect.y + 96 + 16, w = 80, h = 8}
 
     local colorPickerButton = editorUI:CreateButton({ x = self.colorSpaceRect.x, y = self.colorSpaceRect.y, w = self.colorSpaceRect.w, h = self.colorSpaceRect.h + self.greySpaceRect.h}, nil, "Pick a color.")
-    -- TODO need to figure out a way  to change the focus
     colorPickerButton.buttonCursor = 8
     
     colorPickerButton.onPress = function(value)
@@ -225,7 +224,6 @@ function EditColorModal:Configure(tmpColorId, editingColorId)
     -- Hex input needs to convert to RGB and update the input fields which will update the sliders.
     self.colorHexInputData.onAction = function(value)
 
-        -- TODO need to check which mode we are in for the value
 
         self:UpdateHexValue("#"..value)
 
@@ -505,7 +503,6 @@ function EditColorModal:UpdateHexValue(value)
 
     end
 
-    --TODO need to force these to update
     editorUI:ChangeInputField(self.redInputData, tostring(r))
     editorUI:ChangeInputField(self.greenInputData, tostring(g))
     editorUI:ChangeInputField(self.blueInputData, tostring(b))

@@ -249,11 +249,9 @@ function Open(options)
       return
     end
 
-    -- TODO need to test if the room has anything to open
 
 
   end
-  -- TODO return error
   DisplayMessage("You can not open that.")
 
 end
@@ -282,7 +280,6 @@ function Close(options)
 
   end
 
-  -- TODO return error
   DisplayMessage("You can not close that.")
 
 

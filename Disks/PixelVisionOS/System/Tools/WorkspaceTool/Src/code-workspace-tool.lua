@@ -85,7 +85,6 @@ end
 
 function WorkspaceTool:RestoreLastPath()
 
-  -- TODO ned  to restore selections correctly
   local newPath = SessionID() == ReadSaveData("sessionID", "") and ReadSaveData("lastPath", "none") or "none"
   
   local historyString = newPath ~= "none" and ReadSaveData("history", "") or ""
@@ -131,7 +130,6 @@ function WorkspaceTool:RestoreLastPath()
   -- Convert the path to a Workspace Path
   newPath = newPath == "none" and self.workspacePath or NewWorkspacePath(newPath)
 
-  -- TODO need to restore the folder history and last path
   self:OpenWindow(newPath)
 
   -- Open the window to the new path
@@ -178,7 +176,6 @@ end
 
 function WorkspaceTool:AutoCreateFirstProject()
 
-  -- TODO need to add buttons here
 
   local buttons = 
   {

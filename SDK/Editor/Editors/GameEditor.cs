@@ -138,7 +138,6 @@ namespace PixelVision8.Editor
             //                return false;
             //            }
             //            
-            // TODO this is hard coded to the disks directory and should be from the bios or somewhere else?
             // Convert to a system path
             var filePath = WorkspacePath.Parse(path);
 
@@ -240,10 +239,8 @@ namespace PixelVision8.Editor
         /// <param name="flags"></param>
         public void Save(string path, FileFlags[] flags, bool useSteps = false)
         {
-            // TODO need to get the export service
 
 
-            // TODO should only save flags that are supplied
             var saveFlags = FileFlags.None;
 
             for (var i = 0; i < flags.Length; i++) saveFlags |= flags[i];
@@ -251,7 +248,6 @@ namespace PixelVision8.Editor
             targetGame.SetMetadata("version", runner.SystemVersion);
             //            gameChip.version = ;
 
-            // TODO saving games doesn't work
             runner.SaveGameData(path, targetGame, saveFlags, useSteps);
             //            workspace.SaveCart(workspace.WorkspacePath(WorkspaceFolders.CurrentGameDir), targetGame, saveFlags);
 
@@ -1326,7 +1322,6 @@ namespace PixelVision8.Editor
 
             workspacePath = workspacePath.AppendFile(sfx.name + ".wav");
 
-            // TODO need to wire this up
             var synth = new SoundChannel();
             synth.parameters.param = sfx.param;
             //            var stream = workspace.CreateFile(path);

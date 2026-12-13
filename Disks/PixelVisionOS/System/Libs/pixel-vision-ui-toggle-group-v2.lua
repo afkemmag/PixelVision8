@@ -96,7 +96,6 @@ function EditorUI:ToggleGroupAddButton(data, buttonData, id)
   -- Modify the hit rect to the new rect position
   buttonData.hitRect = {x = buttonData.rect.x, y = buttonData.rect.y, w = buttonData.rect.w, h = buttonData.rect.h}
 
-  -- TODO need to replace with table insert
   -- Need to figure out where to put the button, if no id exists, find the last position in the buttons table
   id = id or #data.buttons + 1
 
@@ -150,7 +149,6 @@ function EditorUI:UpdateToggleGroup(data)
 end
 
 function EditorUI:SelectToggleButton(data, id, trigger)
-  -- TODO need to make sure we handle multiple selections vs one at a time
   -- Get the new button to select
   local buttonData = data.buttons[id]
 
@@ -206,7 +204,6 @@ function EditorUI:ToggleGroupCurrentSelection(data)
   return data.buttons[data.currentSelection]
 end
 
--- TODO is anything using this?
 function EditorUI:ToggleGroupSelections(data)
   local selections = {}
   local total = #data.buttons
@@ -232,7 +229,6 @@ function EditorUI:ClearGroupSelections(data)
   for i = 1, total do
     buttonData = data.buttons[i]
     if(buttonData ~= nil)then
-      -- TODO this will accidentally enable disabled buttons. Need to check that they are selected and disabled
       if(buttonData.selected and buttonData.enabled == false) then
         self:Enable(buttonData, true)
       end

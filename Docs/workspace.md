@@ -21,6 +21,18 @@ On Windows, a typical Workspace is `C:\Users\UserName\Documents\PixelVision8\Wor
 
 The folder name is **Workspace**, not Sandbox. Changing `WorkspaceDir` does not move an old workspace automatically; copy your projects into the intended directory after closing PV8. Do not replace your entire user directory to install the restored tools.
 
+## Upgrading from the Games folder
+
+Earlier builds of this fork shipped `WorkspaceDir = "Games"`, so projects were saved in `<OS Documents>/PixelVision8/Games/` and mounted at `/Games/`. The bundled BIOS now uses `Workspace`, which is what Workspace Explorer and the other Pixel Vision OS tools read from, so those projects no longer show up.
+
+Your `Games` folder is left untouched. To bring the projects back:
+
+1. Close Pixel Vision 8.
+2. Move or copy each project folder from `<OS Documents>/PixelVision8/Games/` into `<OS Documents>/PixelVision8/Workspace/`. Start PV8 once first if `Workspace` doesn't exist yet.
+3. Start Pixel Vision 8. The projects appear in Workspace Explorer.
+
+Don't set `WorkspaceDir` back to `"Games"` in `user-bios.json` as a shortcut. The runner mounts the folder under its own name (`/Games/`), and the OS tools and shared libraries only look under `/Workspace/`, so Workspace Explorer and the editors wouldn't find your projects or the `Workspace/System` overrides.
+
 ## Optional examples and tools
 
 The Desktop build supplies the OS, not the optional example collections. Copy `Disks/APIExamples`, `ArtPacks`, `Demoscene`, `Games`, or `TinyCard` into your Workspace if wanted, including their license files. For example, `/Workspace/APIExamples/DrawSprite/info.json` identifies the DrawSprite project. Dragging that individual project folder onto the window also works without copying the whole collection. See [Disks](disks.md).

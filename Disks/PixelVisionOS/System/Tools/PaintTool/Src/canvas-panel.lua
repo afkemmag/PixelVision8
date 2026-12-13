@@ -103,7 +103,6 @@ function PaintTool:CreateCanvasPanel()
   self.tmpLayerCanvas = NewCanvas(self.imageLayerCanvas.Width, self.imageLayerCanvas.Height)
   -- self.tmpLayerCanvas.Clear();
 
-  -- TODO need to parse any flag image or json file in the game project
   self.flagLayerCanvas = NewCanvas( self.imageLayerCanvas.Width, self.imageLayerCanvas.Height)
   -- self.flagLayerCanvas.Clear()
   
@@ -274,7 +273,6 @@ function PaintTool:UpdateCanvasPanel(timeDelta)
 
   if(self.viewportRect.Contains(editorUI.mouseCursor.pos) == true or overrideFocus) then
 
-    -- TODO need to adjust for scroll and scale
     self.mousePos.X = math.floor((editorUI.collisionManager.mousePos.x - self.viewportRect.X)/ self.scale) + self.scaledViewport.X
     self.mousePos.Y = math.floor((editorUI.collisionManager.mousePos.y - self.viewportRect.Y)/ self.scale) + self.scaledViewport.Y
     
@@ -361,7 +359,6 @@ function PaintTool:UpdateCanvasPanel(timeDelta)
 
   -- Trigger click if released out of bounds to save drawing
   if(editorUI.collisionManager.mouseReleased == true and self.mouseState == "dragging") then
-      -- TODO not wired up to anything right now
       -- Click the button
       self.onClick(self)
       self.firstPress = true
@@ -555,7 +552,6 @@ function PaintTool:DrawCanvasPanel()
           -- If the area wasn't being filled, clear it with the mask color
           srcCanvas:Fill(-1, self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height) -- Canvas:Clear() takes no rect and wiped the whole layer
 
-          -- TODO should we use the mask color here?
           
           self.clearArea = false
 
@@ -589,7 +585,6 @@ function PaintTool:DrawCanvasPanel()
 
           local selectionMask = NewRect( 1, 1, tmpW - 2, tmpH -2  )
 
-          -- TODO this was using -1 for the mask previously?
           -- Canvas:DrawPixels(x, y, drawMode, scale, colorOffset, maskId, viewport): v1.0.18 passed the viewport
           -- rect as maskId, which MoonSharp cannot convert to int. Mask 0 skips transparent selection pixels.
           self.selectedPixelData:DrawPixels(tmpX, tmpY, DrawMode.Sprite, self.scale, self.colorOffset, 0, selectionMask)
@@ -771,7 +766,6 @@ end
 
 function PaintTool:RedrawGrid()
   
-  -- TODO test to see if the grid is visible
 
   if(self.gridMode == false) then
     return
@@ -1064,7 +1058,6 @@ function PaintTool:DrawOnCanvas(mousePos)
   if(self.pickerMode ~= ColorMode) then
     
   --   print("Snap to grid")
-  --   -- TODO need to snap values to the grid
     self.startPos.X = self:SnapToGrid(self.startPos.X)
     self.startPos.Y = self:SnapToGrid(self.startPos.Y)
 

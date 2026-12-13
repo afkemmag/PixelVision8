@@ -22,7 +22,6 @@ function WorkspaceTool:OnDeleteFile()
     return
   end
 
-  -- TODO how should this be handled if there are multiple selections
   -- self.fileActionSrc = self.currentPath
 
   self.targetFiles = {}
@@ -79,7 +78,6 @@ function WorkspaceTool:StartFileOperation(srcPath, destPath, action)
   --   return
   -- end
 
-  -- TODO need to loop through all of the files do pre-check starting at file 2
   for i = 1, #self.targetFiles do
 
     -- Get the file to test
@@ -173,7 +171,6 @@ function WorkspaceTool:StartFileOperation(srcPath, destPath, action)
             action = function(target)
                 target.onParentClose()
                 self:OnRunFileAction(srcPath, destPath, action, true)
-                -- TODO remove duplicate files
             end,
             key = Keys.N,
             tooltip = "Press 'n' to not ignore duplicates"
@@ -187,14 +184,12 @@ function WorkspaceTool:StartFileOperation(srcPath, destPath, action)
           key = Keys.Escape,
           tooltip = "Press 'esc' to cancel this action"
       }
-        -- TODO should there be a cancel option?
     }
 
     -- Ask if the file first item should be duplicated
     pixelVisionOS:ShowMessageModal(
       "Workspace Path Conflict",
 
-      -- TODO this should give you all 3 options (duplicate, replace, cancel)
       "Looks like there is an existing file with the same name in '".. destPath.Path .. "'. Do you want to replace any duplicates?",
       200,
       buttons
@@ -231,7 +226,6 @@ function WorkspaceTool:StartFileOperation(srcPath, destPath, action)
       --     key = Keys.Escape,
       --     tooltip = "Press 'esc' to cancel this action"
       -- }
-        -- TODO should there be a cancel option?
     }
 
     pixelVisionOS:ShowMessageModal(

@@ -256,7 +256,6 @@ function MusicTool:OnSongIDChange(value)
   -- Force the song editor to render since slider may be ignored if set to 0 position in previuos song
   self:OnSongScroll(0)
 
-  -- TODO select the first pattern
   editorUI:SelectSongInputField(self.songInputFields[1], true)
 
 end
@@ -371,7 +370,6 @@ end
 -- Rewind the song
 function MusicTool:RewindSong()
 
-  -- TODO need to move the song scroller to the correct position
   self:SelectBeat(0)
 end
 

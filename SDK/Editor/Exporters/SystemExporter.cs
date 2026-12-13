@@ -44,7 +44,6 @@ namespace PixelVision8.Editor
             // Create a new string builder
             Steps.Add(CreateStringBuilder);
 
-            // TODO all chips should export
 
             // Serialize Color Chip
             if (engine.ColorChip != null)
@@ -325,7 +324,6 @@ namespace PixelVision8.Editor
             sb.Append(",");
             JsonUtil.GetLineBreak(sb, 1);
 
-            // TODO legacy property
             // sb.Append("\"totalLoop\":");
             // sb.Append(musicChip.TotalLoops);
 

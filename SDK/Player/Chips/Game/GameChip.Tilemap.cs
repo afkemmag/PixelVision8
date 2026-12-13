@@ -116,7 +116,6 @@ namespace PixelVision8.Player
         /// <returns>
         ///     Returns a dictionary containing the spriteID, colorOffset, and flag for an individual tile.
         /// </returns>
-        //TODO this should return a custom class not a Dictionary
         public TileData Tile(int column, int row, int? spriteId = null, int? colorOffset = null, int? flag = null,
             bool? flipH = null, bool? flipV = null)
         {

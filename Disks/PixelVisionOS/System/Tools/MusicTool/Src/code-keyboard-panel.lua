@@ -189,7 +189,7 @@ function MusicTool:CreateKeyboardPanel()
             spriteName = "lastwhitekey",
             note = self.whiteKeyMap[15],
             hitRect = self.whiteKeyHitRect,
-            key = Keys.I -- TODO this needs to be mapped correctly?
+            key = Keys.I
         },
     }
   

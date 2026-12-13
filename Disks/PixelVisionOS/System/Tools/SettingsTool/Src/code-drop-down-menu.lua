@@ -53,7 +53,6 @@ function SettingsTool:CreateDropDownMenu()
 
 function SettingsTool:ToggleSoundEffects()
 
-    -- TODO need to add a message telling the user what is going to happen
 
     local playSounds = ReadBiosData("PlaySystemSounds", "True") == "True"
 

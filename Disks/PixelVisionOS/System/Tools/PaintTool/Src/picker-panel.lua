@@ -66,7 +66,7 @@ function PaintTool:CreatePickerPanel()
     end
 
 
-    self.colorCanvas = NewCanvas(128, 128) -- TODO need to account for missing colors and color offset
+    self.colorCanvas = NewCanvas(128, 128)
 
 
     self.pickerOverCanvas = NewCanvas( 12, 12 )
@@ -127,7 +127,6 @@ function PaintTool:CreatePickerPanel()
         self.modeButton = editorUI:CreateButton({x = 73, y = 23}, "colormode", "Change mode")
         self.modeButton.onAction = function() self:OnNextMode() end
 
-        -- TODO need a way to disable the mode if no mode exists
 
     else
 
@@ -484,7 +483,6 @@ function PaintTool:RebuildBrushPreview()
     
         elseif(self.pickerMode == FlagMode) then
     
-            -- TODO calculate the flag's grid position
             local pos = CalculatePosition( self.currentState.selectedId, 16 )
 
             self.brushCanvas:SetPixels(self.currentCanvas:GetPixels(pos.X * 8, pos.Y * 8, 8, 8))
@@ -542,7 +540,6 @@ function PaintTool:GoToPickerPage(value)
 
     self.currentCanvas:DrawPixels(self.pickerPanelRect.X, self.pickerPanelRect.Y, DrawMode.TilemapCache, 1, 0, 0, self.pickerSampleArea)
 
-    -- -- TODO clear label area 
     DrawRect(98, 15, 130, 8, BackgroundColor())
 
     DrawText( string.format(self.currentState.pickerLabel, self.currentPage, self.totalPages):upper(), 100, 14, DrawMode.TilemapCache, "small", 6, -4 )

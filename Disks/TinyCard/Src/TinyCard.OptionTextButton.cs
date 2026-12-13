@@ -122,7 +122,6 @@ namespace PixelVision8.Player
                     var bgColor = StateColors[state][2];
                     var textColor = StateColors[state][3];
 
-                    // TODO need to use the shortcut's modify and key plus add that to the tooltip text
                     var label = "";
 
                     if(Shortcut.Value.Shift)

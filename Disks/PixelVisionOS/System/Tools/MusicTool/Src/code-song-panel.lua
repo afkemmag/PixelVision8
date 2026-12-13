@@ -23,7 +23,6 @@ function MusicTool:CreateSongPanel()
     self.songEndButtons.onAction = function(id, value)
       -- print("Toggle new button", id)
 
-      -- TODO need to account for scroll offset
       self.songEndPos = gameEditor:SongEnd(self.currentSongID, (id - 1) + self.songScrollOffset)
 
       if(self.currentSelectedSong > self.songEndPos) then
@@ -32,7 +31,6 @@ function MusicTool:CreateSongPanel()
         self:OnSelectSongField(self.currentSelectedSong - self.songScrollOffset - 1)
       end
 
-      -- TODO need to redraw the song input field
       self:OnSongScroll()
 
       self:Invalidate()
@@ -129,7 +127,6 @@ function MusicTool:CreateSongPanel()
   
       self:RewindSong()
   
-      -- TODO need to pass in the current start position
       gameEditor:PlaySong(self.currentSongID, true, self.currentSelectedSong - 1)
   
       editorUI:Enable(self.stopButtonData, true)
@@ -138,7 +135,6 @@ function MusicTool:CreateSongPanel()
   
       self:RewindSong()
   
-      -- TODO need to play the current selected song pattern
       gameEditor:PlayPattern(self.currentPatternID)
   
       editorUI:Enable(self.stopButtonData, true)
@@ -155,7 +151,6 @@ function MusicTool:CreateSongPanel()
 
   function MusicTool:OnLabelChange(text)
 
-    -- TODO need to rename the loop in the game editor
     gameEditor:SongName(self.currentSongID, text)
   
     self:Invalidate()

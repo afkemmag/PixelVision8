@@ -96,7 +96,6 @@ namespace PixelVision8.Editor
 
                 // cachedColors.Insert(0, cachedColors[engine.GameChip.BackgroundColor()]);
 
-                // TODO need to convert first color to BG
 
                 var pixels = engine.DisplayChip.Pixels;
 
@@ -114,7 +113,6 @@ namespace PixelVision8.Editor
                 var totalPixels = pixels.Length;
                 var newTotalPixels = newPixels.Length;
 
-                // TODO  the display is still showing -1 for some reason. This hack will fix but this still needs to be address.
                 var bgColor = cachedColors[engine.GameChip.BackgroundColor() + 1];
 
                 for (var i = 0; i < totalPixels; i++)

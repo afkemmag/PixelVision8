@@ -1127,7 +1127,6 @@ function EditorUI:TextEditorMouseReleased(data)--, b, it)
   end
 
   self:TextEditorInvalidateBuffer(data)
-  -- TODO need to figure out if there is only one character selected and disable the selection
 
 end
 
@@ -1459,7 +1458,6 @@ function EditorUI:EditTextEditor(data, value, callAction)
       self:TextEditorDeselect(data)
     end
     data.mflag = false
-    -- TODO need to call action here, should this be a lose focus event?
 
     if(data.onAction ~= nil and callAction ~= false) then
       data.onAction(self:TextEditorExport(data))

@@ -165,7 +165,6 @@ namespace PixelVision8.Editor
                         // grab the sample data - this data is not in the same fmt as unity's internal?
                         // sounds pitch-shifted and faster - a different bitrate?
                         // WORKS GREAT IF WE RUN CACHESOUND() FIRST
-                        // TODO need to figure out why we can't access the cachedWave
                         notebuffer = instrument[tracknum].data; // the wave data for the current note
 
                         // this SHOULD be the solution. but outputs all 0's
@@ -181,7 +180,6 @@ namespace PixelVision8.Editor
                         totalNotesRendered++;
                     }
 
-                    // TODO converted this to an int, may break?
                     songdataCurrentPos += (int) beatlength; //notedatalength; this is x2 due to stereo
 
                     //yield return null; // if here, min one frame PER note PER track PER loop: too slow
@@ -201,7 +199,6 @@ namespace PixelVision8.Editor
 
         private void CreateSongByteData()
         {
-            //TODO need to break this process up in to steps so it doesn't block the runner
             Bytes = result.GenerateWav();
             CurrentStep++;
         }

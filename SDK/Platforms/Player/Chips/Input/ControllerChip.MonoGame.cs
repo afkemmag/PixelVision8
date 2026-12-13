@@ -124,7 +124,6 @@ namespace PixelVision8.Player
 
         public bool ButtonReleased(Buttons button, int controllerId = 0)
         {
-            // TODO need to test this out
             var value = false;
 
             var player = GetController(controllerId);

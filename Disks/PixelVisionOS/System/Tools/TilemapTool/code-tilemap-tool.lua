@@ -371,7 +371,6 @@ end
 function TilemapTool:UpdateTitle()
     local pathSplit = string.split(self.rootDirectory, "/")
 
-    -- TODO need to load the correct file here
 
     local fileName = ReadMetadata("fileName")
 
@@ -391,7 +390,6 @@ end
 function TilemapTool:ApplyTilePalette()
     if(self.tilePickerData.mode == 1 and self.tilePickerData.currentSelection > - 1) then
 
-        -- TODO need to redraw the tile with the new color offset
 
         local pos = CalculatePosition(self.tilePickerData.currentSelection, self.tilePickerData.mapSize.x)
         --
@@ -1069,7 +1067,6 @@ function TilemapTool:Update()
                 showResize = true
             else
 
-                -- TODO need to find the right picker to change the selction on
 
 
                 local targetPicker = self.spritePickerData.picker.enabled == true and self.spritePickerData or self.flagPicker
@@ -1160,7 +1157,6 @@ function TilemapTool:Update()
 
 end
 
--- TODO need to restore this logic to display the resize messageModal
 
 
 --function Draw()

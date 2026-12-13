@@ -483,7 +483,6 @@ end
 
 function PixelVisionOS:IconGroupAddButton(data, buttonData, id)
 
-    -- TODO need to replace with table insert
     -- Need to figure out where to put the button, if no id exists, find the last position in the buttons table
     id = id or #data.buttons + 1
 
@@ -501,11 +500,9 @@ function PixelVisionOS:IconGroupAddButton(data, buttonData, id)
         -- if(doubleClick == true) then
         --   self:TriggerIconButton(data, id)
         -- else
-        -- TODO need to enable double click here
         -- self:SelectIconButton(data, id)
         -- end
 
-        -- TODO restore icon if dragging is complete
         -- if(buttonData.dragging == true) then
         -- print("Redraw", buttonData.name, "enabled")
 
@@ -531,7 +528,6 @@ function PixelVisionOS:IconGroupAddButton(data, buttonData, id)
 
     buttonData.onPress = function(value)
 
-        -- TODO there should be a delay
         if(buttonData.onStartDrag ~= nil) then
 
             -- if(buttonData.selected == false) then
@@ -600,7 +596,6 @@ function PixelVisionOS:UpdateIconGroup(data)
                     -- Look for a collision with the dest
                     if(editorUI.collisionManager:MouseInRect(dest.hitRect ~= nil and dest.hitRect or dest.rect)) then
 
-                        -- TODO there should be a timer before this is actually triggered
                         if(dest.onOverDropTarget ~= nil) then
 
                             if(data.dragOverIconButton == nil or data.dragOverIconButton.name ~= dest.name) then
@@ -647,7 +642,6 @@ function PixelVisionOS:UpdateIconGroup(data)
                     -- DrawPixels(btn.cachedPixelData["up"], 0,0)
                     -- editorUI:NewDraw("DrawPixels", data.drawIconArgs)
                     
-                    -- TODO need a file count when dragging
                     -- editorUI:NewDraw("DrawText", {string.format("%02d", 1), data.drawIconArgs[2], data.drawIconArgs[3], DrawMode.Sprite, "small", 15, -4})
                 end
 
@@ -662,7 +656,6 @@ function PixelVisionOS:UpdateIconGroup(data)
 end
 
 function PixelVisionOS:SelectIconButton(data, id, trigger)
-    -- TODO need to make sure we handle multiple selections vs one at a time
     -- Get the new button to select
     local buttonData = data.buttons[id]
 

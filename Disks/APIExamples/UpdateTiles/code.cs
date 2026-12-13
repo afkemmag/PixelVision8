@@ -40,6 +40,9 @@ namespace PixelVision8.Player
         public override void Init()
         {
 
+            // Copy the disk's tilemap.png into the tilemap before reading its tiles
+            LoadTilemap("tilemap");
+
             // Example Title
             DrawText("UpdateTiles()", 32, 24, DrawMode.TilemapCache, "large", 15);
             DrawText("C Sharp Example", 32, 32, DrawMode.TilemapCache, "medium", 15, -4);
@@ -62,9 +65,9 @@ namespace PixelVision8.Player
                 // Check to see if the tile has a sprite
                 if (Tile(pos.X, pos.Y).SpriteId > -1)
                 {
-                    // UpdateTiles() converts ids back to a column,row position using
-                    // TilemapSize().X as the row width, so index with that width.
-                    tileList.Add(CalculateIndex(pos.X, pos.Y, TilemapSize().X));
+                    // Save the tile index value (column + row * columns), which is what
+                    // UpdateTiles() expects
+                    tileList.Add(i);
 
                 }
             }

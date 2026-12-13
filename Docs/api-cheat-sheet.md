@@ -180,6 +180,6 @@ The `Tile()` API allows you to get the current sprite, color offset and flag val
 
 The `TilemapSize()` API returns a `Point`representing the size of the tilemap in `columns`(`X`) and `rows` (`Y`). To find the size in pixels, you will need to multiply the returned `Point`'s `X` and `Y` values by the sprite size's `X` and `Y`. This method also allows you to resize the tilemap by passing in an optional new `Width` and `Height`.
 
-**UpdateTiles ( ids, column, row, width, colorOffset, flag )**
+**UpdateTiles ( ids, colorOffset, flag )**
 
 The `UpdateTiles()` API allows you to update the color offset and flag values of multiple tiles at once. Simply supply an array of tile IDs and the new tile's color offset and a flag value. This helper method uses the `Tile()` API under the hood to update each tile, so any changes to a tile's color offset will automatically force it to be redrawn to the tilemap cache layer.

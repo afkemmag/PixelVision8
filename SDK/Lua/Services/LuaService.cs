@@ -35,8 +35,11 @@ namespace PixelVision8.Player
                 // Look to see if there are any lua services registered in the game engine
                 var luaService = Player.GetService(typeof(LuaService).FullName) as LuaService;
 
-                // Run the lua service to configure the script
-                luaService.ConfigureScript(LuaScript);
+                // Run the lua service to configure the script. Restricted games get only the game-facing subset.
+                if (Restricted)
+                    luaService.ConfigureRestrictedScript(LuaScript);
+                else
+                    luaService.ConfigureScript(LuaScript);
             }
             catch
             {
@@ -99,6 +102,15 @@ namespace PixelVision8.Runner
             }
 
         }
+
+        /// <summary>Registers only the game-facing runner APIs instead of every [RegisterLuaService] method.</summary>
+        public virtual void ConfigureRestrictedScript(Script luaScript)
+        {
+            RegisterRestrictedServices(luaScript);
+        }
+
+        // Implemented by the Desktop runner; a no-op elsewhere.
+        partial void RegisterRestrictedServices(Script luaScript);
 
     }
 }

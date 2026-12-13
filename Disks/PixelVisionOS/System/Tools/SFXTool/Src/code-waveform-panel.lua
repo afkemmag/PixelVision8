@@ -12,8 +12,6 @@ function SFXTool:CreateWaveformPanel()
     self.waveGroupData.onAction = function(value)
       -- print("Select Wave Button", value)
       self:OnChangeWave(value)
-      --TODO refresh wave buttons
-      -- TODO save wave data
     end
 
     self.totalWaveButtons = #self.waveButtonData

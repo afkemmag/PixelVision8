@@ -103,13 +103,12 @@ namespace PixelVision8.Player
                 
                 var oldTotal = _colors.Length;
 
-                // TODO should the mask color be the first color?
                 // _colors[0]= MaskColor;
 
                 Array.Resize(ref _colors, value);
                 if (oldTotal < value)
                     for (var i = oldTotal; i < value; i++)
-                        _colors[i] = _colors[Constants.EmptyPixel]; // TODO this was set to the mask color before
+                        _colors[i] = _colors[Constants.EmptyPixel];
 
                 Invalidate();
             }
@@ -140,7 +139,6 @@ namespace PixelVision8.Player
 
         public string ReadColorAt(int index)
         {
-            // TODO need to make sure this makes sense where it returns the bg color if it's out of range - should never be out of range
             return index < 0 || index >= _colors.Length ? _colors[Constants.EmptyPixel] : _colors[index];
         }
 

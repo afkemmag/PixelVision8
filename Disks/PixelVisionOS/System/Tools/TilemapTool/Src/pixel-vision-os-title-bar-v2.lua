@@ -550,7 +550,6 @@ function PixelVisionOS:DrawTitleBar(data)
 
     end
 
-    -- TODO need to make sure this is cached in the lua bridge somewhere?
    
     -- if(self.lastMuteValue ~= newMuteValue) then
     if(data.muteInvalid == true) then

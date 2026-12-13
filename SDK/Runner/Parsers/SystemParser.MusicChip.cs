@@ -35,7 +35,6 @@ namespace PixelVision8.Runner
                 //                patternNameKey = "patternName";
 
 
-                // TODO build song playlist
 
                 // Look for songs
                 if (data.ContainsKey("songs"))

@@ -140,35 +140,57 @@ namespace PixelVision8.Player
             int ignoreColorOffsetId = -1
         ) where T : IComparable
         {
+            var total = srcWidth * srcHeight;
+        
+            if (total == 0)
+                return;
 
+            // Pixel data is always int (color ids) in the engine. This used to rely on
+            // `dynamic` for the comparisons and the color offset addition, which needs
+            // the runtime binder and does not work under Unity IL2CPP (WebGL), so the
+            // int case is implemented with static types instead.
+            if (src is PixelData<int> intSrc && dest is PixelData<int> intDest && colorOffset is int intOffset)
+            {
+                MergeIntPixels(intSrc, srcX, srcY, srcWidth, srcHeight, intDest, destX, destY, flipH, flipV,
+                    intOffset, maskId, ignoreColorOffsetId);
+                return;
+            }
+
+            throw new NotSupportedException(
+                "MergePixels only supports int pixel data, not " + typeof(T).Name + ".");
+        }
+
+        private static void MergeIntPixels(PixelData<int> src, int srcX, int srcY, int srcWidth, int srcHeight,
+            PixelData<int> dest, int destX, int destY, bool flipH, bool flipV, int colorOffset, int maskId,
+            int ignoreColorOffsetId)
+        {
             var srcPWidth = src.Width;
             var destPWidth = dest.Width;
             var destPHeight = dest.Height;
             
             var total = srcWidth * srcHeight;
         
-            if (total == 0)
-                return;
-        
             int col = 0, row = 0;
 
             int tmpX, tmpY, i;
 
-            dynamic tmpPixel;
+            int tmpPixel;
 
-            // dynamic offset = colorOffset;
+            var srcPixels = src.Pixels;
+            var destPixels = dest.Pixels;
         
             for (i = 0; i < total; i++)
             {
                 tmpX = col + srcX;
                 tmpY = row+ srcY;
         
-                tmpPixel = src.Pixels[tmpX + srcPWidth * tmpY];
+                tmpPixel = srcPixels[tmpX + srcPWidth * tmpY];
                 
                 if (tmpPixel != maskId)
                 {
                     tmpX = (flipH ? srcWidth - 1 - col : col) + destX;
         
+                    // TODO this mirrors rows around srcWidth rather than srcHeight; kept as-is to preserve behavior
                     tmpY = (flipV ? srcWidth - 1 - row : row) + destY;
                     
                     if (tmpX >= 0 && tmpX < destPWidth && tmpY >= 0 && tmpY < destPHeight)
@@ -176,10 +198,9 @@ namespace PixelVision8.Player
                         var tmp = tmpPixel;
 
                         if(tmp != ignoreColorOffsetId)
-                            tmp += colorOffset;
+                            tmp = unchecked(tmp + colorOffset);
 
-                        // TODO need to figure out how to fix this
-                        dest.Pixels[tmpX + destPWidth * tmpY] = tmp;
+                        destPixels[tmpX + destPWidth * tmpY] = tmp;
                     }
                 }
         
@@ -210,12 +231,14 @@ namespace PixelVision8.Player
         /// </returns>
         public static bool IsEmpty<T>(T[] data, T emptyPixel)
         {
-            // TODO this need to be generic
+            // Comparer<T>.Default gives the same result as `>` for the int pixel data
+            // used by the engine without needing `dynamic` (unsupported by IL2CPP).
+            var comparer = Comparer<T>.Default;
             var total = data.Length;
             
             for (var i = 0; i < total; i++)
                 
-                if ((dynamic)data[i] > emptyPixel)
+                if (comparer.Compare(data[i], emptyPixel) > 0)
                     return false;
 
             return true;

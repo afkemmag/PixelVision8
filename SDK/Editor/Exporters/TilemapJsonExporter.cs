@@ -123,7 +123,6 @@ namespace PixelVision8.Editor
                     sb.Append("{");
                     JsonUtil.GetLineBreak(sb, 5);
 
-                    // TODO need to add in flip values to this sprite ID
                     sb.Append("\"gid\":");
                     sb.Append(CreateGID(tile.SpriteId + 1, tile.FlipH, tile.FlipV));
                     sb.Append(",");
@@ -473,7 +472,6 @@ namespace PixelVision8.Editor
                     sb.Append(",");
                     JsonUtil.GetLineBreak(sb, 5);
 
-                    // TODO need to add in flip values to this sprite ID
                     sb.Append("\"gid\":");
                     sb.Append(CreateGID(tile.SpriteId + 1, tile.FlipH, tile.FlipV));
                     sb.Append(",");

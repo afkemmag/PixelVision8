@@ -168,7 +168,6 @@ function PaintTool:OnResize()
 
   self:CancelCanvasSelection()
 
-  -- TODO need to clear undo history
   pixelVisionOS:ResetUndoHistory(self)
 
   pixelVisionOS:UpdateHistoryButtons(self)
@@ -471,7 +470,6 @@ function PaintTool:Delete()
 
   local srcCanvas = self.pickerMode == FlagMode and self.flagLayerCanvas or self.imageLayerCanvas
 
-  -- TODO this needs to look at the right canvas based on the mode (image vs flag)
   srcCanvas:Fill(-1, self.selectRect.X, self.selectRect.Y, self.selectRect.Width, self.selectRect.Height ) -- Canvas:Clear() takes no rect and wiped the whole layer
       
   -- Clear the select pixel data so it doesn't get saved back to the canvas
@@ -489,7 +487,6 @@ function PaintTool:Copy()
   -- Pixels returns a copy; fetch it once, rather than copying the whole selection for every pixel.
   local tmpPixels = table.concat(self.selectedPixelData:GetPixels(), ",")
 
-  -- TODO should save mode
   -- Convert to a string
   local data = self.pickerMode .. "PixelData-" .. self.selectRect.X.. "," .. self.selectRect.Y .. "," .. self.selectRect.Width .. "," .. self.selectRect.Height .. ":" .. tmpPixels
 
@@ -598,15 +595,10 @@ function PaintTool:Paste()
 
   -- TODO check for mode pixelData, spriteData, flagData - split("(")
 
-  -- TODO parse our size and verify - split(")")[1] split(",")
 
-  -- TODO parse our pixel data - split(":") split(",")
 
-  -- TODO go to correct mode (layer)
 
-  -- TODO create the new selection
 
-  -- TODO set pixel data in the selection
 
 end
 
@@ -697,7 +689,6 @@ function PaintTool:StoreUndoSnapshot()
   -- TODO save brush state
 
 
-  -- TODO save picker state
   local pickerMode = self.pickerMode
   
   local selection = nil
@@ -855,7 +846,6 @@ function PaintTool:OnEditColor(colorId)
   pixelVisionOS:OpenModal(self.editColorModal,
       function()
 
-        -- TODO need to read the modified color
 
         self:RestoreColors(currentColors)
 
@@ -882,7 +872,6 @@ function PaintTool:OnEditColor(colorId)
 end
 
 function PaintTool:SetFillColor() 
-  -- TODO need to wire this up
   -- print("Change outline color")
 
   self.fillColor = self.currentState.selectedId - 1
@@ -897,7 +886,6 @@ function PaintTool:OnSetBackgroundColor()
 
   self:InvalidateBackground()
   -- print(self.currentState.selectedId)
-  -- TODO need to wire this up
   -- print("Change BG color")
 
 end

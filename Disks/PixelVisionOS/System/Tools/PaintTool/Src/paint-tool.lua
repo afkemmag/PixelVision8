@@ -238,7 +238,6 @@ function PaintTool:OnSave()
 
     SaveImage(filePath.ChangeExtension(".flags.png"), flagImage)
 
-    -- TODO should save the flags.png as well?
 
   end
 

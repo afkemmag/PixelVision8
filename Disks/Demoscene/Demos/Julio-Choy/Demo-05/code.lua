@@ -108,7 +108,6 @@ function Draw()
     -- Run this for loop for every character in the typed message
     for i = 1, #characters do
 
-      -- TODO I added this check to see if character is off the bottom of the screen
       if(messageY + characters[i].offsetY < 244) then
 
         -- Draw the individual character as a sprite, using its position and offset, and choosing a color based on the current index

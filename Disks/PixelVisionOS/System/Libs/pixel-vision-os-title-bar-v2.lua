@@ -113,7 +113,6 @@ function PixelVisionOS:CreateTitleBarMenu(items, toolTip)
     self.editorUI:Enable(iconButton, true)
     iconButton.toolTip = toolTip
 
-    -- TODO Button draws should always happen on the first frame? (This breaks in tilemap tool since it loads in wait mode)
     -- Force this to draw just incase the tool loads up in wait mode
     self.editorUI:UpdateButton(iconButton)
 

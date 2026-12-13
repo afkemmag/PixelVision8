@@ -101,7 +101,6 @@ namespace PixelVision8.Runner
 
             if (filename.StartsWith("/"))
             {
-                // TODO need to make sure this is an relative path
             }
 
             return filename;

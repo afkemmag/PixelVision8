@@ -265,7 +265,6 @@ namespace PixelVision8.Player
                     if(_selectRect.Value.Contains(_mousePos))// && _selectionState != "resize") then
                     {
                         // Change the cursor to the drag hand 
-                        // TODO need to add this cursor to the mouse class
                         _currentCursorID = Cursors.HandDrag;
                     }
                     
@@ -292,7 +291,7 @@ namespace PixelVision8.Player
                 
                         _mouseState = MouseStates.Dragging;
 
-                        if(_firstPress) // TODO should make this just true and remove not equal false
+                        if(_firstPress)
                         {
 
                             // Save start position
@@ -367,7 +366,6 @@ namespace PixelVision8.Player
             if(_tool == Tools.Fill)
             {
                 
-                // TODO need to update this to match the real pattern
                 _imageLayerCanvas.SetPattern(_defaultPattern.Pixels, _defaultPattern.Width, _defaultPattern.Height);
 
                 _imageLayerCanvas.FloodFill(_startPos.Value.X, _startPos.Value.Y);
@@ -607,7 +605,7 @@ namespace PixelVision8.Player
                             }
                             else
                             {
-                                _uiBuilder.CursorID = Cursors.Hand; // TODO may need to fix this was set to 2 in lua?
+                                _uiBuilder.CursorID = Cursors.Hand;
 
                                 selection.X = mousePos.X + _moveOffset.X;// --  data.selectionSize.X
                                 selection.Y = mousePos.Y + _moveOffset.Y;// --  data.selectionSize.Y

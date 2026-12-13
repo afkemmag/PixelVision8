@@ -23,7 +23,6 @@ local randomItems =
 
       local message = "You fired the gun."
 
-      -- TODO need to reduce ammo
 
       local ammo = ItemInInventory("ammo", state)
 
@@ -170,7 +169,6 @@ function DecorateRooms(map)
     table.insert(descriptionIDs, i)
   end
 
-  -- TODO Add items to the rooms (Need to make sure its not duplicate or in start/end)
 
   local itemIDs = {}
 

@@ -117,7 +117,7 @@ namespace PixelVision8.Player
                 Pos.Y + cursorData.Offset.Y,
                 false,
                 false,
-                DrawMode.Mouse // TODO need to make this above everything else
+                DrawMode.Mouse
             );
 
         }

@@ -3,16 +3,14 @@ The `UpdateTiles()` API allows you to update the color offset and flag values of
 ## Usage
 
 ```csharp
-UpdateTiles ( ids, column, row, width, colorOffset, flag )
+UpdateTiles ( ids, colorOffset, flag )
 ```
 
 ## Arguments
 
 | Name        | Value   | Description                                                                                 |
 |-------------|---------|---------------------------------------------------------------------------------------------|
-| ids         | int\[\] | An array of sprite IDs to use for each tile being updated\.                                 |
-| column      | int     | Start column of the first tile to update\. The 0 column is on the far left of the tilemap\. |
-| row         | int     | Start row of the first tile to update\. The 0 row is on the top of the tilemap\.            |
+| ids         | int\[\] | An array of tile indexes to update\. Each index is `column + row * columns`, where `columns` is the width of the tilemap in tiles \(see `CalculateIndex()`\)\. |
 | colorOffset | int     | An optional color offset int value to be applied to each updated tile\.                     |
 | flag        | int     | An optional flag int value to be applied to each updated tile\.                             |
 
@@ -53,13 +51,18 @@ local max = 3
 local paletteID = 0
 
 -- Loop through all of the tiles and find the ones that have sprites
-local mapSize = TilemapSize()
+-- TilemapSize() returns the size in pixels, so convert it to columns and rows
+local tileSize = SpriteSize()
+local mapSize = NewPoint(TilemapSize().x / tileSize.x, TilemapSize().y / tileSize.y)
 local totalTiles = mapSize.x * mapSize.y
 
 -- Store all of the tiles that should be updated
 local tileIDs = {}
 
 function Init()
+
+  -- Copy the disk's tilemap.png into the tilemap before reading its tiles
+  LoadTilemap("tilemap")
 
   -- Example Title
   DrawText("UpdateTiles()", 32, 24, DrawMode.TilemapCache, "large", 15)
@@ -77,7 +80,8 @@ function Init()
     -- Check to see if the tile has a sprite
     if(Tile(pos.x, pos.y).SpriteId > - 1) then
 
-      -- Save the tile index value
+      -- Save the tile index value (column + row * columns), which is what
+      -- UpdateTiles() expects
       table.insert(tileIDs, index)
 
     end
@@ -157,12 +161,16 @@ namespace PixelVision8.Player
         public override void Init()
         {
 
+            // Copy the disk's tilemap.png into the tilemap before reading its tiles
+            LoadTilemap("tilemap");
+
             // Example Title
             DrawText("UpdateTiles()", 32, 24, DrawMode.TilemapCache, "large", 15);
             DrawText("C Sharp Example", 32, 32, DrawMode.TilemapCache, "medium", 15, -4);
 
             // Set the tilemap dimensions
-            mapSize = TilemapSize();
+            // TilemapSize() returns the size in pixels, so convert it to columns and rows
+            mapSize = new Point(TilemapSize().X / SpriteSize().X, TilemapSize().Y / SpriteSize().Y);
             totalTiles = mapSize.X * mapSize.Y;
 
             // We'll use a list to store tile IDs
@@ -178,6 +186,8 @@ namespace PixelVision8.Player
                 // Check to see if the tile has a sprite
                 if (Tile(pos.X, pos.Y).SpriteId > -1)
                 {
+                    // Save the tile index value (column + row * columns), which is what
+                    // UpdateTiles() expects
                     tileList.Add(i);
 
                 }
