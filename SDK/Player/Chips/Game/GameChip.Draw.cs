@@ -161,6 +161,9 @@ namespace PixelVision8.Player
                 }
                 else
                 {
+                    // Ids outside sprite memory are the empty sprite: nothing to draw
+                    if (id < 0 || id >= SpriteChip.TotalSprites) return;
+
                     if (SpriteChip.MaxSpriteCount > 0 && CurrentSprites >= SpriteChip.MaxSpriteCount) return;
 
                     var pos = Utilities.CalculatePosition(id, SpriteChip.Columns);

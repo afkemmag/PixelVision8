@@ -223,7 +223,8 @@ namespace PixelVision8.Player
                     // Get the sprite id
                     _pos = Utilities.CalculatePosition(_i, Columns);
                     
-                    if(_tile.SpriteId == -1)
+                    // Ids outside sprite memory draw like an empty (-1) tile
+                    if(_tile.SpriteId < 0 || _tile.SpriteId >= _spriteChip.TotalSprites)
                     {
                         Array.Clear(pixels, 0, pixels.Length);
                         ignoreId = -1;

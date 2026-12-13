@@ -190,8 +190,7 @@ namespace PixelVision8.Player
                 {
                     tmpX = (flipH ? srcWidth - 1 - col : col) + destX;
         
-                    // TODO this mirrors rows around srcWidth rather than srcHeight; kept as-is to preserve behavior
-                    tmpY = (flipV ? srcWidth - 1 - row : row) + destY;
+                    tmpY = (flipV ? srcHeight - 1 - row : row) + destY;
                     
                     if (tmpX >= 0 && tmpX < destPWidth && tmpY >= 0 && tmpY < destPHeight)
                     {

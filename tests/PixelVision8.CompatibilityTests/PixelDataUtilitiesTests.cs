@@ -6,7 +6,8 @@ namespace PixelVision8.CompatibilityTests;
 // Characterization tests for Utilities.MergePixels and Utilities.IsEmpty, the two
 // SDK helpers that used C# `dynamic` (unsupported by Unity IL2CPP/WebGL). Every
 // caller in the repo uses int pixels (PixelData<int> / int[]), so these pin the
-// int behavior exactly as it was, including its quirks.
+// int behavior exactly as it was, except the vertical flip, which now mirrors around the
+// block height (it used to mirror around the width, shifting non-square blocks).
 public class PixelDataUtilitiesTests
 {
     private static PixelData<int> Data(int width, int height, params int[] pixels) =>
@@ -84,16 +85,23 @@ public class PixelDataUtilitiesTests
     }
 
     [Fact]
-    public void MergePixelsFlipsVerticallyUsingTheSourceWidth()
+    public void MergePixelsFlipsVerticallyUsingTheSourceHeight()
     {
-        // Existing quirk: the vertical flip mirrors rows around srcWidth, not srcHeight.
-        // For a 3x2 block rows land on y = 2 and y = 1 instead of 1 and 0.
+        // Rows mirror around srcHeight, so a non-square block stays in place: for a 3x2 block
+        // rows land on y = 1 and y = 0. (This used to pin a bug that mirrored around srcWidth
+        // and put them on y = 2 and y = 1.)
         var src = Data(3, 2, 1, 2, 3, 4, 5, 6);
         var dest = Filled(3, 3, -1);
 
         Utilities.MergePixels(src, 0, 0, 3, 2, dest, 0, 0, flipV: true);
 
-        Assert.Equal(new[] { -1, -1, -1, 4, 5, 6, 1, 2, 3 }, dest.Pixels);
+        Assert.Equal(new[] { 4, 5, 6, 1, 2, 3, -1, -1, -1 }, dest.Pixels);
+
+        // A tall block too: 1x3 flips to 3, 2, 1 in place.
+        var tall = Data(1, 3, 1, 2, 3);
+        var tallDest = Filled(1, 3, -1);
+        Utilities.MergePixels(tall, 0, 0, 1, 3, tallDest, 0, 0, flipV: true);
+        Assert.Equal(new[] { 3, 2, 1 }, tallDest.Pixels);
 
         // A square block flips normally.
         var square = Data(2, 2, 1, 2, 3, 4);

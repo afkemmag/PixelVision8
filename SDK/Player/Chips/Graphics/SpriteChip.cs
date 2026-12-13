@@ -169,8 +169,8 @@ namespace PixelVision8.Player
         /// </returns>
         public void ReadSpriteAt(int index, ref int[] pixelData)
         {
-            // TODO check to see if the cache doesn't exist and return the empty sprite as well
-            if (index == -1)
+            // Ids outside sprite memory (including -1) read as the empty sprite
+            if (index < 0 || index >= TotalSprites)
             {
                 Array.Copy(_emptySpriteData, pixelData, Constants.SpriteSize * Constants.SpriteSize);
             }
