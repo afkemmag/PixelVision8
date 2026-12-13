@@ -5,14 +5,11 @@ using Xunit;
 
 namespace PixelVision8.CompatibilityTests;
 
-// Runs the shipped lume.lua (loaded through the PV8 script loader) in MoonSharp 2.0.0.
-// MoonSharp's pattern matcher never gives back match depth (limit 200), so lazy '.-'
-// patterns threw "pattern too complex" once the input was ~65-99 characters long.
+// lume.lua on long strings (lazy '.-' patterns fail there in MoonSharp).
 [Collection("PixelVisionOS scripts")]
 public class LumeLongStringTests
 {
-    // The v2.2.3 implementations lume.lua shipped with, kept verbatim as the reference for
-    // inputs short enough for MoonSharp to match.
+    // Original lume v2.2.3 code, used as the reference for short inputs.
     private const string Reference = """
         local function pesc(s) return (s:gsub("[%(%)%.%%%+%-%*%?%[%]%^%$]", "%%%1")) end
         function ref_split(str, sep)

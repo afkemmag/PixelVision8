@@ -164,9 +164,7 @@ public class CodeToolClipboardTests
         Assert.Equal(expected, editor.Text);
     }
 
-    // MoonSharp 2.0.0's pattern matcher never gives back match depth (limit 200), so a lazy
-    // '(.-)\n' split threw "pattern too complex" for any pasted line of 99+ characters and
-    // nothing was pasted.
+    // Lines of 99+ characters used to fail with "pattern too complex".
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

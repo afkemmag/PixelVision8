@@ -91,9 +91,7 @@ function TextTool:OnPasteText()
   text = text:gsub("\r\n", "\n"):gsub("\r", "\n"):gsub("\t", " ")
 
   local firstLine = true
-  -- '([^\n]*)\n' instead of the lazy '(.-)\n': MoonSharp's matcher never gives back
-  -- match depth (limit 200), so '.-' failed with "pattern too complex" on lines of
-  -- 99+ characters. The greedy class stops at the newline without backtracking.
+  -- No lazy '.-': it fails on long lines in MoonSharp.
   for line in string.gmatch(text .. "\n", "([^\n]*)\n") do
     if not firstLine then
       editorUI:TextEditorInsertNewLine(data)

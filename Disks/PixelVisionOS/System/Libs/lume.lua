@@ -585,9 +585,7 @@ function lume.split(str, sep)
     return lume.array(str:gmatch("([%S]+)"))
   else
     assert(sep ~= "", "empty separator")
-    -- Plain find loop instead of gmatch("(.-)(sep)"): MoonSharp's matcher never gives
-    -- back match depth (limit 200), so the lazy '.-' failed with "pattern too complex"
-    -- once a piece was ~65 characters long. Same pieces, including empty ones.
+    -- No lazy '.-': it fails on long strings in MoonSharp.
     local rtn = {}
     local s = str .. sep
     local pos = 1
@@ -603,9 +601,7 @@ end
 
 
 function lume.trim(str, chars)
-  -- Finds the first and last kept characters instead of matching
-  -- "^[chars]*(.-)[chars]*$", which failed with "pattern too complex" in MoonSharp
-  -- on strings of ~65+ characters (see lume.split).
+  -- No lazy '.-': it fails on long strings in MoonSharp.
   local notchar = "[^" .. (chars and patternescape(chars) or "%s") .. "]"
   local first = str:find(notchar)
   if not first then return "" end
@@ -651,9 +647,7 @@ function lume.format(str, vars)
   local f = function(x)
     return tostring(vars[x] or vars[tonumber(x)] or "{" .. x .. "}")
   end
-  -- Plain find loop instead of gsub("{(.-)}", f), which failed with "pattern too
-  -- complex" in MoonSharp for a key of ~99+ characters or a long text after an
-  -- unclosed "{". Each "{" is paired with the first "}" after it, as before.
+  -- No lazy '.-': it fails on long strings in MoonSharp.
   local rtn = {}
   local pos = 1
   while true do
