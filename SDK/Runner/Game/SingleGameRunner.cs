@@ -142,6 +142,10 @@ namespace PixelVision8.Runner
         private const int Margin = 8;
         private const int LineHeight = 10;
 
+        // Font pixels are colour id 1, the same colour as the cleared background (the display maps id 0 to the
+        // background colour, Color(0)). Shift them to Color(15), the light colour the game templates draw text in.
+        private const int TextColorOffset = 15;
+
         private readonly string _font;
         private string[] _lines;
 
@@ -218,7 +222,7 @@ namespace PixelVision8.Runner
             {
                 if (y + Constants.SpriteSize > DisplayChip.Height) break;
 
-                DrawText(line, Margin, y, DrawMode.Sprite, _font);
+                DrawText(line, Margin, y, DrawMode.Sprite, _font, TextColorOffset);
                 y += LineHeight;
             }
         }

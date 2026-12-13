@@ -261,6 +261,34 @@ public class RunnerErrorScreenTests : IDisposable
         Assert.All(Enumerable.Range(0, 8 * width), i => Assert.Equal(background, pixels[i]));
     }
 
+    /// <summary>
+    ///     The runner window shows colours, not display-chip ids: <see cref="GameRunner" />.Draw rebuilds the
+    ///     <see cref="DisplayTarget" /> palette from the ColorChip and the game's background colour, and Render looks
+    ///     each pixel id up in it. Different ids can map to the same colour, which is what made the real runner's
+    ///     error screen blank. This runs the real Lua runner into the error screen, then does the GPU-free part of
+    ///     that draw (see <see cref="RenderedColors" />).
+    /// </summary>
+    [Fact]
+    public void LuaErrorScreenTextIsVisibleInTheRenderedColours()
+    {
+        Write("code.lua", BrokenLua);
+        var runner = NewRunner<TestLuaRunner>();
+        runner.Fonts = FixtureFonts();
+
+        runner.Load();
+        AssertErrorScreen(runner);
+
+        var colors = RenderedColors(runner.ActiveEngine);
+        var width = runner.ActiveEngine.DisplayChip.Width;
+        var background = colors[0];
+
+        // The title row (y 8-15) shows text in a colour other than the background.
+        var rowIds = runner.ActiveEngine.DisplayChip.Pixels.Skip(8 * width).Take(8 * width).Distinct().OrderBy(p => p);
+        Assert.True(Enumerable.Range(8 * width, 8 * width).Any(i => colors[i] != background),
+            $"title row ids {string.Join(",", rowIds)} all render as the background {background}");
+        Assert.All(Enumerable.Range(0, 8 * width), i => Assert.Equal(background, colors[i]));
+    }
+
     [Fact]
     public void ErrorScreenWithoutFontsStillClearsTheDisplay()
     {
@@ -278,6 +306,28 @@ public class RunnerErrorScreenTests : IDisposable
     // Helpers
 
     private void Write(string name, string text) => File.WriteAllText(Path.Combine(_root, name), text);
+
+    private static string[] FixtureFonts() =>
+        Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Fixtures", "App", "Fonts"), "*.font.png");
+
+    /// <summary>
+    ///     What the runner window shows for one frame, minus the GPU upload. GameRunner.Draw runs the engine draw,
+    ///     then DisplayTarget.RebuildColorPalette(ColorChip.HexColors, GameChip.BGColorOffset) and
+    ///     DisplayTarget.Render(DisplayChip.Pixels). The Lua/C#/Roslyn runners compile DisplayTarget.MonoGame.cs,
+    ///     whose RebuildColorPalette is ColorUtils.ConvertColors(hexColors, bgColorId) (palette slot 0 becomes the
+    ///     background colour) and whose Render looks each pixel up as palette[p &lt; 0 ? bgColorId : p]. This
+    ///     assembly has the Desktop runner's MonoVision DisplayTarget instead (it uploads the palette to the GPU),
+    ///     so the same real ColorUtils call and lookup are done here.
+    /// </summary>
+    private static Color[] RenderedColors(PixelVision engine)
+    {
+        engine.Draw();
+
+        var bgColorId = engine.GameChip.BGColorOffset;
+        var palette = ColorUtils.ConvertColors(engine.ColorChip.HexColors, bgColorId);
+
+        return engine.DisplayChip.Pixels.Select(p => palette[p < 0 ? bgColorId : p]).ToArray();
+    }
 
     private static ErrorScreenChip AssertErrorScreen(GameRunner runner)
     {
@@ -328,6 +378,9 @@ public class RunnerErrorScreenTests : IDisposable
         private TestLuaRunner() : base(null) { }
         public bool Active { get; set; }
         protected override bool RunnerActive => Active;
+        // The runner reads the fonts from the game folder; these test folders hold no PNGs (see NewRunner).
+        public string[]? Fonts { get; set; }
+        protected override IEnumerable<string> ErrorFontFiles() => Fonts ?? base.ErrorFontFiles();
         public void Load() => Invoke(typeof(LuaRunner), this, "LoadDefaultGame");
         public void Step() => Update(Frame);
     }
