@@ -52,7 +52,8 @@ namespace PixelVision8.Player
 
         #region Sfxr Props
         
-        private static readonly Random _random = new Random();
+        // Random.Shared is thread-safe; a shared Random instance is not.
+        private static Random _random => Random.Shared;
 
         private float _attackTime; // Length of the volume envelope attack (0 to 1)
 

@@ -24,7 +24,8 @@ namespace PixelVision8.Runner
 {
     public class JsonUtil
     {
-        public static int indentLevel = 0;
+        // Per thread: exporters on different threads must not share the indent.
+        [System.ThreadStatic] public static int indentLevel;
         public static string lineBreak = "\n";
         public static string indentChar = "    ";
 

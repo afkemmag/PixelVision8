@@ -29,11 +29,11 @@ namespace PixelVision8.Runner
     class GifReader : AbstractParser
     {
         private static readonly ColorData EmptyColor = new ColorData();
-        private static int Width;
-        private static int Height;
-        private static ColorData[] state;
-        private static bool filled;
-        private static List<GifFrame> frames;
+        private int Width;
+        private int Height;
+        private ColorData[] state;
+        private bool filled;
+        private List<GifFrame> frames;
         GifParser parser;
         private Dictionary<ImageDescriptor, byte[]> decoded;
         private int frameCount;

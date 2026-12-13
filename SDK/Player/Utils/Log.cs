@@ -48,7 +48,7 @@ namespace PixelVision8.Player
             "¥"
         };
 
-        private static readonly StringBuilder sb = new StringBuilder();
+        private static readonly object logLock = new object();
 
         public static List<string> logBuffer = new List<string>();
 
@@ -65,8 +65,8 @@ namespace PixelVision8.Player
         {
             var typeCharacter = logCharacters[(int) type];
 
-            // Clear string builder
-            sb.Clear();
+            // Local builder: Print can be called from loader/export threads.
+            var sb = new StringBuilder();
             sb.Append(typeCharacter);
 
             sb.Append(" ");
@@ -79,26 +79,33 @@ namespace PixelVision8.Player
                 sb.Append("\n");
             }
 
-            // Push message into the log buffer
-
-            if (logBuffer.Count > totalItems) logBuffer.RemoveAt(0);
+            var entry = sb.ToString();
 
             // Debug.WriteLine(sb.ToString());
 
-            Console.WriteLine(sb.ToString());
+            Console.WriteLine(entry);
 
-            logBuffer.Add(sb.ToString());
+            // Push message into the log buffer
+            lock (logLock)
+            {
+                if (logBuffer.Count > totalItems) logBuffer.RemoveAt(0);
+
+                logBuffer.Add(entry);
+            }
         }
 
         public static List<string> ReadLogItems(int start = 0, int end = -1)
         {
             var tmpList = new List<string>();
 
-            if (end == -1) end = logBuffer.Count;
+            lock (logLock)
+            {
+                if (end == -1) end = logBuffer.Count;
 
-            var total = end - start;
+                var total = end - start;
 
-            for (var i = start; i < total; i++) tmpList.Add(logBuffer[i]);
+                for (var i = start; i < total; i++) tmpList.Add(logBuffer[i]);
+            }
 
             return tmpList;
         }
@@ -110,13 +117,13 @@ namespace PixelVision8.Player
 
         public static string ReadLastLogItem()
         {
-            return logBuffer.Last();
+            lock (logLock) return logBuffer.Last();
         }
 
 
         public static void Clear()
         {
-            logBuffer.Clear();
+            lock (logLock) logBuffer.Clear();
         }
     }
 }

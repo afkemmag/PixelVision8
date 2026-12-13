@@ -6,8 +6,6 @@ namespace PixelVision8.CompatibilityTests;
 
 // Vertical flip of non-square pixel blocks and out-of-range sprite ids, driven through the real
 // engine chips (GameChip/LuaGameChip -> DisplayChip/TilemapChip -> Utilities.MergePixels).
-// SpriteChip imports use shared static scratch buffers, so stay out of parallel runs.
-[Collection("Example disks")]
 public class SpriteFlipAndIdTests
 {
     private static PixelVision NewEngine(GameChip game)
