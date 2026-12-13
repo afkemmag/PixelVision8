@@ -208,6 +208,18 @@ namespace PixelVision8.Runner
 
         }
 
+        /// <summary>
+        ///     Path.Combine(RootPath, "/file.lua") drops the root path, so a leading slash is read relative to the
+        ///     game folder. Paths already inside the game folder are kept: ResolveModuleName returns full paths, and
+        ///     MoonSharp passes them through ResolveFileName again (on macOS and Linux they start with '/').
+        /// </summary>
+        private string KeepInGameFolder(string path)
+        {
+            if (path.StartsWith(RootPath, StringComparison.Ordinal)) return path;
+
+            return path.TrimStart('/', '\\');
+        }
+
         public string ResolveFileName(string filename, Table globalContext)
         {
             // Add extension
@@ -216,8 +228,7 @@ namespace PixelVision8.Runner
                 filename = filename + ".lua";
             }
 
-            // Keep paths relative to the game folder. Path.Combine drops the root path for "/file.lua".
-            return filename.TrimStart('/', '\\');
+            return KeepInGameFolder(filename);
         }
 
         public string ResolveModuleName(string modname, Table globalContext)
@@ -228,8 +239,7 @@ namespace PixelVision8.Runner
                 modname = modname + ".lua";
             }
             
-            // Keep paths relative to the game folder. Path.Combine drops the root path for "/module.lua".
-            modname = modname.TrimStart('/', '\\');
+            modname = KeepInGameFolder(modname);
             
             var filePath = Path.Combine(RootPath, modname);
             if (File.Exists(filePath))

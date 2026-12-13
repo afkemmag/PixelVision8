@@ -122,6 +122,12 @@ public class RunnerErrorScreenTests : IDisposable
 
         var module = loader.ResolveModuleName("/lib", null);
         Assert.Equal("return 42", loader.LoadFile(module, null));
+
+        // MoonSharp passes the full path from ResolveModuleName back through ResolveFileName; on macOS/Linux it
+        // starts with '/' and must not be cut down to a relative path.
+        var unixLoader = new ScriptLoader("/games/demo");
+        Assert.Equal("/games/demo/lib.lua", unixLoader.ResolveFileName("/games/demo/lib.lua", null));
+        Assert.Equal("lib.lua", unixLoader.ResolveFileName("/lib", null));
     }
 
     [Fact]
