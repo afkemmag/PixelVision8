@@ -373,7 +373,6 @@ function PixelVisionOS:UpdateItemPicker(data)
         -- Calculate the bg color
         local bgColor = data.showBGColor and (gameEditor:BackgroundColor() + self.colorOffset) or self.emptyColorID
         
-        -- TODO need to optimize this, the bg color isn't rendering correctly because of the color offset
         DrawRect(data.visibleRect.x, data.visibleRect.y, data.visibleRect.w, data.visibleRect.h, bgColor, DrawMode.TilemapCache);
         
         -- Current Canvas:DrawPixels(x, y, drawMode, scale, colorOffset, maskId, viewport): empty (0) pixels stay

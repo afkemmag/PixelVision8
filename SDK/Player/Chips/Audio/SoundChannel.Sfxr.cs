@@ -184,7 +184,6 @@ namespace PixelVision8.Player
                 // Stop any playing sound
                 
 
-                // TODO this logic isn't working correctly. Need to double check the cache
                 
                 // Clear the last sound instance
                 _soundInstance = null;

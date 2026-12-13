@@ -73,7 +73,6 @@ namespace PixelVision8.Player
 
         protected override void CalculateStates()
         {
-            // TODO get the size of the meta sprite and change the entity size to match
 
             _metaSpriteId = _gameChip.FindMetaSpriteId( SpriteName );
 

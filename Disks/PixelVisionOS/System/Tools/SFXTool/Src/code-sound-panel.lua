@@ -124,7 +124,6 @@ function SFXTool:LoadSound(value)
   --     self:UpdateHistory(data)
   -- end
 
-  -- TODO need to refresh the editor panels
 end
 
   function SFXTool:OnChangeChannelID(value)

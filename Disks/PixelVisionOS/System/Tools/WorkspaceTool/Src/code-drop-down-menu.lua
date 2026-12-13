@@ -12,7 +12,6 @@ function WorkspaceTool:CreateDropDownMenu()
     -- print("Template Path", self.fileTemplatePath, PathExists(self.fileTemplatePath))
     -- Create some enums for the focus typess
 
-    -- TODO need to see if the log file actually exists
     local logExits = PathExists(NewWorkspacePath("/Tmp/Log.txt"))--true
 
     local aboutText = "The ".. self.toolName.. " offers you access to the underlying file system. "
@@ -261,7 +260,6 @@ function WorkspaceTool:CreateNewCodeFile(defaultPath)
                     
                     local templatePath = templatePath.AppendFile("empty-" .. fileName .. ext)
 
-                    -- TODO if this is a C# file, we need to rename the class
                     if(ext == ".cs") then
 
                         local codeTemplate = ReadTextFile(templatePath)

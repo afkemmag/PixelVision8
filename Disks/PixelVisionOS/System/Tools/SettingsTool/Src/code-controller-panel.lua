@@ -84,7 +84,6 @@ function SettingsTool:CreateControllerPanel()
 
             local inputValue = self.selectedInputID == 1 and self:GetUsedKeys() or self:OnCaptureKey()
             
-            -- TODO need to see what mode we are in and pass the correct used keys
             -- local usedKeys = usedControllerKeys
 
             return self:ValidateInput(inputValue, field, usedKeys)

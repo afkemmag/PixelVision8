@@ -27,7 +27,6 @@ function PaintTool:IndexSprites()
     -- pixelVisionOS:EnableMenuItemByName("Export Sprites", true)
     self.canExportSprites = true
 
-    -- TODO look for sprites
 
 
     pixelVisionOS:RegisterUI({name = "OnUpdateSpriteIndex"}, "UpdateSpriteIndex", self)

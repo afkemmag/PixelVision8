@@ -121,7 +121,6 @@ function TextTool:ToggleLineNumbers()
         return  
     end
     
-    -- TODO need to save this value to the bios
     
     self.showLines = not self.showLines
     

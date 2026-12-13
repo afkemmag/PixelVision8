@@ -61,7 +61,6 @@ namespace PixelVision8.Player
             get => Sounds.Length;
             set
             {
-                // TODO need to copy over existing sounds
                 value = Utilities.Clamp(value, 1, 96);
 
                 Array.Resize(ref Sounds, value);

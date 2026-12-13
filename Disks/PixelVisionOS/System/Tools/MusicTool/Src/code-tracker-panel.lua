@@ -293,7 +293,6 @@ function MusicTool:SelectTrack(id)
     -- local total = tonumber(self.totalTracksInputData.text) - 1
     for i = 0, self.totalChannels - 1 do
       self:DrawTrack(i, i == self.currentTrack)
-      -- TODO need to see if the track is disabled
     end
   end
   
@@ -392,7 +391,6 @@ function MusicTool:SelectTrack(id)
     local offset = midiValue - 24
   
   
-    -- TODO this is missing the last value, need to look into the calculation
   
     -- print("midiValue", midiValue, offset, offset % #midiTable, midiTable[(offset % #midiTable) + 1])
     -- self.currentNote

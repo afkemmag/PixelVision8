@@ -113,7 +113,6 @@ namespace PixelVision8.Editor
                     //     JsonUtil.GetLineBreak(sb, 1);
                     // }
 
-                    // TODO need to add all the sprites and end this with the correct comma
 
                     sb.Append("]");
                     JsonUtil.indentLevel--;

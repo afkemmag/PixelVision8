@@ -123,7 +123,6 @@ namespace PixelVision8.Player
 
         public void RegisterNavActions()
         {
-            // TODO find all callback actions
 
             var methods = GetType().GetMethods().Where(m => m.GetCustomAttributes(typeof(MenuAction), false).Length > 0)
                 .ToArray();

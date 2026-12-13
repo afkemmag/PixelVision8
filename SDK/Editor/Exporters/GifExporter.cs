@@ -105,7 +105,6 @@ namespace PixelVision8.Editor
             var cachedColors = ColorUtils.ConvertColors(engine.ColorChip.HexColors, /*engine.ColorChip.MaskColor,
                 engine.ColorChip.DebugMode, */engine.GameChip.BGColorOffset).Select(c=> new ColorData(c.R, c.G, c.B)).ToArray();
 
-            // TODO need to replace the first color with the bg?
 
             // var cachedColors = engine.ColorChip.colors;
             var displaySize = engine.GameChip.Display();

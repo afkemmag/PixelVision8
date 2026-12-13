@@ -63,7 +63,6 @@ function ProgressModal:Open()
 
     local buttonSize = {x = 32, y = 16}
 
-    -- TODO center ok button when no cancel button is shown
     local bX = ((self.rect.w - buttonSize.x) * .5)
 
     -- -- snap the x value to the grid

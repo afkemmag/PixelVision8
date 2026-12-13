@@ -107,7 +107,6 @@ function EditorUI:ChangeStringStepperValue(data, value, action, updateButtons)
 
   self:ChangeInputField(data.inputField, value, action)
 
-  -- TODO need to find the value
   if(updateButtons ~= false) then
     self:UpdateStepperButtons(data, data.currentOption, 1, #data.options)
   end

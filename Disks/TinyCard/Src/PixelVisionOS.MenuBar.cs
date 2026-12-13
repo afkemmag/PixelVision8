@@ -91,7 +91,6 @@ namespace PixelVision8.Player
 
         public void FindMenuActions()
         {
-            // TODO look for custom attributes to map to the buttons
         }
 
         public override void Update(int timeDelta)
@@ -160,7 +159,6 @@ namespace PixelVision8.Player
             var shiftDown = _gameChip.Key(Keys.LeftShift) || _gameChip.Key(Keys.RightShift);
             var controlDown = _gameChip.Key(Keys.LeftControl) || _gameChip.Key(Keys.RightControl);
 
-            // TODO need to listen for shortcuts
             foreach (var shortcut in shortcuts)
             {
                 if(_gameChip.Key(shortcut.Value.Key, InputState.Released))

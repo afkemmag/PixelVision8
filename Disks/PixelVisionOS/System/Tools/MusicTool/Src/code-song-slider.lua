@@ -182,7 +182,6 @@ function MusicTool:OnSongScroll(value)
 
     if(index == self.songEndPos) then
 
-      -- TODO this is off by 1
       editorUI:SelectToggleButton(self.songEndButtons, i + 1, false)
 
     end
@@ -210,7 +209,6 @@ function MusicTool:OnSelectSongField(value)
 
   if(self.currentSelectedSong ~= nil and self.currentSelectedSong ~= (value + 1)) then
 
-    -- TODO need to calculate real index
 
     local realIndex = self.currentSelectedSong - self.songScrollOffset
 

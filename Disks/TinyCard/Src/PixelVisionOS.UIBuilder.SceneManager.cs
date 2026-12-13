@@ -54,7 +54,6 @@ namespace PixelVision8.Player
             {
                 _scenes.Add(scene.Name, scene);
             }
-            // TODO need to make sure there isn't a scene with the same name first
 
             // Add scene
         }

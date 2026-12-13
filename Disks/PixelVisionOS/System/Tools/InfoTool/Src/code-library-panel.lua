@@ -56,7 +56,6 @@ function InfoTool:CreateLibraryInfoPanel()
     if(#self.filePaths < self.maxFilesToDisplay) then
        self.maxFilesToDisplay = #self.filePaths
     
-       -- TODO disable scroller
     end
     
     for i = 1, self.maxFilesToDisplay do
@@ -131,7 +130,6 @@ function InfoTool:DrawFileList(offset)
             fileName = fileName:sub(1, 32) .. "..."
         end
 
-        -- TODO need to check the size of the name
 
         fileName = string.rpad(fileName, 200, " "):upper()
 
