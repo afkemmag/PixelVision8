@@ -164,6 +164,48 @@ public class CodeToolClipboardTests
         Assert.Equal(expected, editor.Text);
     }
 
+    // MoonSharp 2.0.0's pattern matcher never gives back match depth (limit 200), so a lazy
+    // '(.-)\n' split threw "pattern too complex" for any pasted line of 99+ characters and
+    // nothing was pasted.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PastesA200CharacterLine(bool codeMode)
+    {
+        var line = "local message = \"" + new string('x', 200 - 18) + "\"";
+        Assert.Equal(200, line.Length);
+        using var editor = new Editor("  aTAIL", codeMode);
+        editor.Lua.Globals["clipboard"] = line;
+        editor.Run("data.cx=4; tool:OnPasteText(); assert(data.currentUndo==nil); assert(#data.undoStack==1)");
+        Assert.Equal("  a" + line + "TAIL", editor.Text);
+        Assert.Equal(1, editor.Lua.DoString("return #data.buffer").Number);
+    }
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    [InlineData("\r")]
+    public void PastesMultiLineSnippetWithLongLines(string newline)
+    {
+        string[] lines =
+        [
+            "function Draw()",
+            "  DrawText(\"" + new string('a', 140) + "\", 8, 8, DrawMode.Sprite, \"large\", 15)",
+            "",
+            "\t-- " + new string('b', 250),
+            "    local t = {" + string.Join(", ", Enumerable.Range(1, 40)) + "}",
+            "end",
+            "",
+        ];
+        using var editor = new Editor("", codeMode: true);
+        editor.Lua.Globals["clipboard"] = string.Join(newline, lines);
+        editor.Run("tool:OnPasteText(); assert(data.currentUndo==nil); assert(#data.undoStack==1)");
+        var expected = lines.Select(l => l.Replace('\t', ' ')).ToArray();
+        Assert.Equal(string.Join("\n", expected), editor.Text);
+        Assert.Equal(expected.Length, (int)editor.Lua.DoString("return #data.buffer").Number);
+        Assert.Equal(expected.Max(l => l.Length), (int)editor.Lua.DoString("return data.maxLineWidth").Number);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData(null)]

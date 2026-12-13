@@ -585,16 +585,32 @@ function lume.split(str, sep)
     return lume.array(str:gmatch("([%S]+)"))
   else
     assert(sep ~= "", "empty separator")
-    local psep = patternescape(sep)
-    return lume.array((str..sep):gmatch("(.-)("..psep..")"))
+    -- Plain find loop instead of gmatch("(.-)(sep)"): MoonSharp's matcher never gives
+    -- back match depth (limit 200), so the lazy '.-' failed with "pattern too complex"
+    -- once a piece was ~65 characters long. Same pieces, including empty ones.
+    local rtn = {}
+    local s = str .. sep
+    local pos = 1
+    while true do
+      local i, j = s:find(sep, pos, true)
+      if not i then break end
+      rtn[#rtn + 1] = s:sub(pos, i - 1)
+      pos = j + 1
+    end
+    return rtn
   end
 end
 
 
 function lume.trim(str, chars)
-  if not chars then return str:match("^[%s]*(.-)[%s]*$") end
-  chars = patternescape(chars)
-  return str:match("^[" .. chars .. "]*(.-)[" .. chars .. "]*$")
+  -- Finds the first and last kept characters instead of matching
+  -- "^[chars]*(.-)[chars]*$", which failed with "pattern too complex" in MoonSharp
+  -- on strings of ~65+ characters (see lume.split).
+  local notchar = "[^" .. (chars and patternescape(chars) or "%s") .. "]"
+  local first = str:find(notchar)
+  if not first then return "" end
+  local last = #str + 1 - str:reverse():find(notchar)
+  return str:sub(first, last)
 end
 
 
@@ -635,7 +651,21 @@ function lume.format(str, vars)
   local f = function(x)
     return tostring(vars[x] or vars[tonumber(x)] or "{" .. x .. "}")
   end
-  return (str:gsub("{(.-)}", f))
+  -- Plain find loop instead of gsub("{(.-)}", f), which failed with "pattern too
+  -- complex" in MoonSharp for a key of ~99+ characters or a long text after an
+  -- unclosed "{". Each "{" is paired with the first "}" after it, as before.
+  local rtn = {}
+  local pos = 1
+  while true do
+    local i = str:find("{", pos, true)
+    local j = i and str:find("}", i + 1, true)
+    if not j then break end
+    rtn[#rtn + 1] = str:sub(pos, i - 1)
+    rtn[#rtn + 1] = f(str:sub(i + 1, j - 1))
+    pos = j + 1
+  end
+  rtn[#rtn + 1] = str:sub(pos)
+  return table.concat(rtn)
 end
 
 
