@@ -135,25 +135,33 @@ namespace PixelVision8.Runner
         {
             Reset();
 
-            var values = Enum.GetValues(typeof(FileFlags)).Cast<FileFlags>().ToArray();
+            // Files that share a flag (like sounds.json and .wav) each have their own parser. JSON goes first:
+            // sounds.json fills the sound slots by index, so samples have to take the ones left after it.
+            var mapping = ParserMapping.OrderBy(p => p.FileFlag).ThenBy(p => p.FileType.EndsWith(".json") ? 0 : 1);
 
-            for (var i = 0; i < values.Length; i++)
+            // A tilemap.json replaces the tilemap images.
+            var hasTilemapJson = files.Any(f => f.EndsWith("tilemap.json"));
+
+            foreach (var parserInfo in mapping)
             {
-                var parserInfo = ParserMapping.FirstOrDefault(p => p.FileFlag == values[i]);
-                
-                if(parserInfo == null)
+                if (hasTilemapJson && parserInfo.FileFlag == FileFlags.Tilemap && parserInfo.FileType.EndsWith(".png"))
                     continue;
-                
-                var filesToParse = files.Where(f => f.EndsWith(parserInfo.FileType)).ToArray();
-                
-                if (filesToParse.Length > 0)
+
+                foreach (var file in files.Where(f => FindParser(f) == parserInfo))
                 {
-                    for (int j = 0; j < filesToParse.Length; j++)
-                    {
-                        parserInfo.MethodInfo.Invoke(this, new object[] {filesToParse[j], engine});
-                    }
+                    parserInfo.MethodInfo.Invoke(this, new object[] {file, engine});
                 }
             }
+        }
+
+        /// <summary>
+        ///     Finds the parser with the longest matching file type, since tilemap.flags.png ends with both
+        ///     flags.png and .flags.png.
+        /// </summary>
+        private FileParser FindParser(string file)
+        {
+            return ParserMapping.Where(p => file.EndsWith(p.FileType)).OrderByDescending(p => p.FileType.Length)
+                .FirstOrDefault();
         }
     }
 }
