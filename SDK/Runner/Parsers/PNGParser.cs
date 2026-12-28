@@ -58,8 +58,9 @@ namespace PixelVision8.Runner
             var totalPixels = t2D.Width * t2D.Height;
 
             // Get the color pixels from the texture 2D
-            ColorPixels = new ColorData[totalPixels];
-            t2D.GetData(ColorPixels);
+            var pixels = new Color[totalPixels];
+            t2D.GetData(pixels);
+            ColorPixels = ConvertPixels(pixels);
 
             // Create a palette made up of unique colors
             ColorPalette = new List<ColorData>();
@@ -70,6 +71,20 @@ namespace PixelVision8.Runner
             }
 
             // }
+        }
+
+        /// <summary>
+        ///     Copies the channels by name. ColorData stores them in a different order than the texture does, so
+        ///     reading the texture straight into ColorData swaps red and blue.
+        /// </summary>
+        public static ColorData[] ConvertPixels(Color[] pixels)
+        {
+            var colors = new ColorData[pixels.Length];
+
+            for (int i = 0; i < pixels.Length; i++)
+                colors[i] = new ColorData(pixels[i].R, pixels[i].G, pixels[i].B, pixels[i].A);
+
+            return colors;
         }
     }
 }
