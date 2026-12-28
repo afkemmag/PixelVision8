@@ -36,6 +36,10 @@ for (let index = 0; index < process.env.PLATFORMS.split(",").length; index++) {
       tasks.push('mac-bundle');
   }
 
+  if(process.env.PLATFORMS.split(",")[index] == 'linux-x64') {
+      tasks.push('linux-bundle');
+  }
+
   tasks.push('release');
 
 }

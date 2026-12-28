@@ -5,6 +5,10 @@ on:
     paths:
       - .github/workflows/package-release.yml
       - Build/package-release.py
+      - Build/Tasks/**
+      - Build/Templates/Linux/**
+      - gulpfile.js
+      - tests/linux-install.sh
   workflow_call:
     inputs:
       tag:
@@ -55,6 +59,7 @@ jobs:
       - run: npm ci --no-fund
       - run: npx --no-install gulp package
       - run: python3 Build/package-release.py verify "$TAG"
+      - run: sh tests/linux-install.sh "Releases/Final/assets/pixel-vision-8-$TAG-linux.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name == 'push'
         with:

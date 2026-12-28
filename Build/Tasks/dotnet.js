@@ -50,8 +50,8 @@ gulp.task('dotnet-copy-files', function() {
 
 gulp.task('dotnet-build-files', function() {
     return gulp.src([
-        './Build/Tasks/platforms/osx-x64.js', './Build/Tasks/build.js',
-        './Build/Tasks/release.js', './Build/Templates/Info.plist'
+        './Build/Tasks/platforms/osx-x64.js', './Build/Tasks/platforms/linux-x64.js', './Build/Tasks/build.js',
+        './Build/Tasks/release.js', './Build/Templates/Info.plist', './Build/Templates/Linux/install.sh'
     ], { base: './Build' })
         .pipe(gulp.dest(`${dest}/Build`));
     }

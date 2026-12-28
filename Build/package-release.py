@@ -51,6 +51,8 @@ def verify(tag):
             )]
             if platform == 'macos':
                 required.append('Pixel Vision 8.app/Contents/Info.plist')
+            if platform == 'linux':
+                required += ['install.sh', 'Icon.png']
             for name in required:
                 if not package.getinfo(name).file_size:
                     raise ValueError(f'{asset}: empty {name}')
