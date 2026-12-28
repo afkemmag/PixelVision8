@@ -36,6 +36,8 @@ Run `dotnet test tests/PixelVision8.CompatibilityTests/PixelVision8.Compatibilit
 
 The `npx gulp package` task stages Windows, macOS, and Linux ZIPs in `Releases/Final/`.
 
+On Linux, unpack the ZIP and run `sh install.sh` to install Pixel Vision 8 for your user in `~/.local/opt/pixel-vision-8` and add it to the applications menu. Run it again from a newer ZIP to update. `sh ~/.local/opt/pixel-vision-8/install.sh --uninstall` removes it and keeps your projects.
+
 Finally, you can use Visual Studio Code to debug a build by running one of the custom tasks included in the `.vscode` folder.
 
 ## Runners

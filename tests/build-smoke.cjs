@@ -51,6 +51,8 @@ try {
     checkCopy('Content/Effects/crt-lottes-mg.ogl.mgfxo', 'App/Content/Effects/crt-lottes-mg.ogl.mgfxo');
     checkCopy('Build/Templates/Dotnet/App/Content/bios.json', 'App/Content/bios.json');
     checkCopy('Build/Templates/Dotnet/App/Icon.icns', 'App/Icon.icns');
+    checkCopy('Build/Templates/Linux/install.sh', 'Build/Templates/Linux/install.sh');
+    checkCopy('Build/Tasks/platforms/linux-x64.js', 'Build/Tasks/platforms/linux-x64.js');
     checkCopy('Build/Templates/Dotnet/.template.config/template.json', '.template.config/template.json');
     checkCopy('Build/Templates/Dotnet/package.json', 'package.json');
     checkCopy('Build/Templates/Dotnet/package-lock.json', 'package-lock.json');
